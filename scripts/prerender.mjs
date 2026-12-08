@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { register } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -8,7 +10,7 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
 const distHtmlPath = path.join(distDir, 'index.html');
-const ssrOutDir = path.join(rootDir, '.vite-ssr');
+const legacySsrOutDir = path.join(rootDir, '.vite-ssr');
 const viteBinPath = path.join(rootDir, 'node_modules', 'vite', 'bin', 'vite.js');
 
 const DEFAULT_SITE_ORIGIN = 'https://phuongcac.vn';
@@ -18,10 +20,20 @@ async function run() {
     throw new Error(`Missing built HTML at ${distHtmlPath}. Run vite build first.`);
   }
 
+  const ssrOutDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-vite-ssr-'));
+
   try {
     execFileSync(
       process.execPath,
-      [viteBinPath, 'build', '--ssr', 'src/entry-server.tsx', '--outDir', '.vite-ssr'],
+      [
+        viteBinPath,
+        'build',
+        '--ssr',
+        'src/entry-server.tsx',
+        '--outDir',
+        ssrOutDir,
+        '--emptyOutDir',
+      ],
       { cwd: rootDir, stdio: 'inherit' },
     );
 
@@ -33,6 +45,25 @@ async function run() {
     if (!entryFile) {
       throw new Error(`Could not locate SSR bundle in ${ssrOutDir}`);
     }
+
+    const ssrOutDirUrl = pathToFileURL(ssrOutDir + path.sep).href;
+    const rootPkgUrl = pathToFileURL(path.join(rootDir, 'package.json')).href;
+    register(
+      `data:text/javascript,${encodeURIComponent(`
+        export function resolve(specifier, context, nextResolve) {
+          const isBareSpecifier =
+            !specifier.startsWith('.') &&
+            !specifier.startsWith('/') &&
+            !specifier.startsWith('node:') &&
+            !specifier.startsWith('file:') &&
+            !specifier.startsWith('data:');
+          if (isBareSpecifier && context.parentURL?.startsWith(${JSON.stringify(ssrOutDirUrl)})) {
+            return nextResolve(specifier, { ...context, parentURL: ${JSON.stringify(rootPkgUrl)} });
+          }
+          return nextResolve(specifier, context);
+        }
+      `)}`,
+    );
 
     const ssrModule = await import(pathToFileURL(entryFile).href);
     if (typeof ssrModule.render !== 'function') {
@@ -76,7 +107,13 @@ async function run() {
       `[prerender] Injected static HTML (${appHtml.length} chars) into ${path.relative(rootDir, distHtmlPath)}; verified <h1> and <main>.`,
     );
   } finally {
-    fs.rmSync(ssrOutDir, { recursive: true, force: true });
+    for (const dir of [ssrOutDir, legacySsrOutDir]) {
+      try {
+        fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+      } catch {
+        // Ignore transient Windows file-lock errors on imported ESM temp bundles.
+      }
+    }
   }
 }
 
