@@ -53,7 +53,7 @@ export function Header({
             <a
               key={item.href}
               href={item.href}
-              className="group relative inline-flex min-h-[44px] items-center rounded-[3px] px-1 text-sm font-medium text-[var(--ink-primary)] transition-colors duration-150 hover:text-[var(--ink-secondary)]"
+              className="group relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[3px] px-1 text-sm font-medium text-[var(--ink-primary)] transition-colors duration-150 hover:text-[var(--ink-secondary)]"
             >
               <span className="relative py-1 after:absolute after:inset-x-0 after:bottom-0 after:h-[1px] after:origin-left after:scale-x-0 after:bg-[var(--ink-primary)] after:transition-transform after:duration-200 after:ease-[var(--ease-editorial)] group-hover:after:scale-x-100 motion-reduce:after:transition-none">
                 {item.label}
