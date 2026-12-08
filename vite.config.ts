@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   base: '/',
   publicDir: 'public',
   plugins: [react(), tailwindcss()],
@@ -17,13 +17,18 @@ export default defineConfig({
     namedExports: false,
     stringify: true,
   },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          react: ['react', 'react-dom'],
+  ssr: {
+    noExternal: [],
+  },
+  build: isSsrBuild
+    ? undefined
+    : {
+        rollupOptions: {
+          output: {
+            manualChunks: {
+              react: ['react', 'react-dom'],
+            },
+          },
         },
       },
-    },
-  },
-});
+}));
