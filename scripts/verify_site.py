@@ -1,0 +1,375 @@
+#!/usr/bin/env python3
+"""Deterministic auditor for Phượng Các Cafe & Food × Papaxốt Garden.
+
+Validates Vietnamese copy hygiene, absence of UI emojis, currency consistency,
+image asset existence across public/ and dist/, exclusion of raw logo sources,
+and required metadata/fonts in dist/index.html.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+BANNED_CLICHES: tuple[str, ...] = (
+    "nâng tầm trải nghiệm",
+    "nâng niu từng khoảnh khắc",
+    "hành trình vị giác",
+    "bản giao hưởng hương vị",
+    "đánh thức mọi giác quan",
+    "đắm chìm trong không gian",
+    "lạc bước vào",
+    "tọa lạc tại trái tim",
+    "nằm ẩn mình giữa lòng sài gòn",
+    "chốn dừng chân lý tưởng",
+    "thiên đường cho những tâm hồn",
+    "hội tụ tinh hoa",
+    "đậm đà bản sắc",
+    "giao thoa truyền thống và hiện đại",
+    "không gian ấm cúng, sang trọng",
+    "thiết kế tinh tế, đẳng cấp",
+    "phục vụ tận tâm, chuyên nghiệp",
+    "đội ngũ nhân viên nhiệt tình",
+    "mang đến cho quý khách",
+    "hứa hẹn mang lại",
+    "khám phá ngay hôm nay",
+    "đừng bỏ lỡ",
+)
+
+FORBIDDEN_LOGOS: tuple[str, ...] = (
+    "/images/logo-phuong-cac-source.png",
+    "/images/logo-phuong-cac-master.jpg",
+    "logo-phuong-cac-source.png",
+    "logo-phuong-cac-master.jpg",
+)
+
+TEXT_EXTENSIONS: frozenset[str] = frozenset(
+    {".ts", ".tsx", ".js", ".jsx", ".css", ".html", ".json", ".svg", ".mjs"}
+)
+
+IMAGE_REF_RE = re.compile(r"/images/(?:[A-Za-z0-9._-]+/)*[A-Za-z0-9._-]+\.[A-Za-z0-9]+")
+CURRENCY_DONG_RE = re.compile(r"₫")
+CURRENCY_USD_RE = re.compile(r"\bUSD\b", re.IGNORECASE)
+CURRENCY_DOLLAR_RE = re.compile(r"(?:\$\s*\d|\d\s*\$(?!\{))")
+CURRENCY_VND_RE = re.compile(r"\bVN[DĐ]\b", re.IGNORECASE)
+CURRENCY_K_PRICE_RE = re.compile(r"(?<![A-Za-z0-9_])\d+(?:[.,]\d+)?\s*k\b")
+ALLOWED_VND_PHRASE_RE = re.compile(
+    r"(?:tính bằng VNĐ|listed in VND)", re.IGNORECASE
+)
+ALLOWED_PRICE_WITH_SPACE_RE = re.compile(r"\d\s+đ\b")
+
+
+def normalize_vi(text: str) -> str:
+    """Normalizes Vietnamese text by removing accents/case and collapsing spaces."""
+    replaced = text.replace("đ", "d").replace("Đ", "D")
+    decomposed = unicodedata.normalize("NFD", replaced)
+    stripped = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+    words_only = re.sub(r"[^\w\s]", " ", stripped.lower())
+    return re.sub(r"\s+", " ", words_only).strip()
+
+
+def collapse_exact(text: str) -> str:
+    """Lowercases and collapses whitespace while preserving accents/punctuation."""
+    return re.sub(r"\s+", " ", text.lower()).strip()
+
+
+def strip_js_comments(source: str) -> str:
+    """Removes // and /* */ comments while keeping string literals intact."""
+    out: list[str] = []
+    i = 0
+    n = len(source)
+    in_quote: str | None = None
+
+    while i < n:
+        ch = source[i]
+        if in_quote is not None:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(source[i + 1])
+                i += 2
+                continue
+            if ch == in_quote:
+                in_quote = None
+            i += 1
+            continue
+
+        if ch in ('"', "'", "`"):
+            in_quote = ch
+            out.append(ch)
+            i += 1
+            continue
+
+        if ch == "/" and i + 1 < n and source[i + 1] == "/":
+            i += 2
+            while i < n and source[i] != "\n":
+                i += 1
+            continue
+
+        if ch == "/" and i + 1 < n and source[i + 1] == "*":
+            i += 2
+            while i + 1 < n and not (source[i] == "*" and source[i + 1] == "/"):
+                if source[i] == "\n":
+                    out.append("\n")
+                i += 1
+            i += 2
+            continue
+
+        out.append(ch)
+        i += 1
+
+    return "".join(out)
+
+
+def iter_files(root: Path, subpaths: list[str]) -> list[Path]:
+    """Collects sorted regular files from directory or file subpaths."""
+    files: list[Path] = []
+    for rel in subpaths:
+        target = root / rel
+        if not target.exists():
+            continue
+        if target.is_file():
+            files.append(target)
+        elif target.is_dir():
+            for item in sorted(target.rglob("*")):
+                if item.is_file():
+                    files.append(item)
+    return files
+
+
+def check_banned_cliches(root: Path) -> list[str]:
+    """Check 1: Scan copy, components, and data files for banned Vietnamese clichés."""
+    errors: list[str] = []
+    targets = iter_files(
+        root,
+        [
+            "src/i18n",
+            "src/components",
+            "src/App.tsx",
+            "data/venue.json",
+            "data/menu.json",
+            "index.html",
+        ],
+    )
+    normalized_cliches = [(phrase, normalize_vi(phrase)) for phrase in BANNED_CLICHES]
+
+    for path in targets:
+        raw = path.read_text(encoding="utf-8")
+        exact_text = collapse_exact(raw)
+        norm_text = normalize_vi(raw)
+        rel = path.relative_to(root).as_posix()
+
+        for phrase, norm_phrase in normalized_cliches:
+            if phrase in exact_text:
+                errors.append(f"{rel}: exact banned cliché '{phrase}'")
+            elif re.search(rf"(?<!\w){re.escape(norm_phrase)}(?!\w)", norm_text):
+                errors.append(f"{rel}: accent/case-normalized cliché '{phrase}'")
+
+    return errors
+
+
+def check_ui_emojis(root: Path) -> list[str]:
+    """Check 2: Scan src/ for forbidden UI emojis."""
+    errors: list[str] = []
+    for path in iter_files(root, ["src"]):
+        if path.suffix.lower() not in TEXT_EXTENSIONS:
+            continue
+        rel = path.relative_to(root).as_posix()
+        for line_no, line in enumerate(
+            path.read_text(encoding="utf-8").splitlines(), start=1
+        ):
+            for ch in line:
+                code = ord(ch)
+                if (0x1F300 <= code <= 0x1FAFF) or (0x2600 <= code <= 0x27BF):
+                    errors.append(
+                        f"{rel}:{line_no}: forbidden emoji {ch!r} (U+{code:04X})"
+                    )
+                    break
+    return errors
+
+
+def check_currency_consistency(root: Path) -> list[str]:
+    """Check 3: Ensure uniform VND formatting ('45.000đ') across src/ and data/menu.json."""
+    errors: list[str] = []
+
+    for path in iter_files(root, ["src"]):
+        if path.suffix.lower() not in {".ts", ".tsx", ".js", ".jsx"}:
+            continue
+        rel = path.relative_to(root).as_posix()
+        stripped = strip_js_comments(path.read_text(encoding="utf-8"))
+        for line_no, line in enumerate(stripped.splitlines(), start=1):
+            if CURRENCY_DONG_RE.search(line):
+                errors.append(f"{rel}:{line_no}: forbidden '₫' symbol in source")
+            if CURRENCY_USD_RE.search(line):
+                errors.append(f"{rel}:{line_no}: forbidden 'USD' currency in source")
+            if CURRENCY_DOLLAR_RE.search(line):
+                errors.append(f"{rel}:{line_no}: forbidden '$' currency amount in source")
+            if CURRENCY_K_PRICE_RE.search(line):
+                errors.append(
+                    f"{rel}:{line_no}: mixed compact 'k' price notation in source"
+                )
+            if CURRENCY_VND_RE.search(line) and not ALLOWED_VND_PHRASE_RE.search(line):
+                errors.append(
+                    f"{rel}:{line_no}: unexpected 'VND'/'VNĐ' currency label in source"
+                )
+            if ALLOWED_PRICE_WITH_SPACE_RE.search(line):
+                errors.append(
+                    f"{rel}:{line_no}: spaced price before 'đ' (expected '45.000đ')"
+                )
+
+    menu_path = root / "data" / "menu.json"
+    if not menu_path.exists():
+        errors.append("data/menu.json: file missing")
+    else:
+        menu_data = json.loads(menu_path.read_text(encoding="utf-8"))
+        if menu_data.get("currency") != "VND":
+            errors.append("data/menu.json: expected top-level currency == 'VND'")
+
+        def walk_menu(node: object, trail: str) -> None:
+            if isinstance(node, dict):
+                for key, val in node.items():
+                    if trail == "" and key == "currency":
+                        continue
+                    walk_menu(val, f"{trail}.{key}" if trail else key)
+            elif isinstance(node, list):
+                for idx, val in enumerate(node):
+                    walk_menu(val, f"{trail}[{idx}]")
+            elif isinstance(node, str):
+                if CURRENCY_DONG_RE.search(node):
+                    errors.append(f"data/menu.json ({trail}): forbidden '₫'")
+                if CURRENCY_USD_RE.search(node) or CURRENCY_DOLLAR_RE.search(node):
+                    errors.append(f"data/menu.json ({trail}): forbidden USD/'$'")
+                if CURRENCY_VND_RE.search(node):
+                    errors.append(f"data/menu.json ({trail}): forbidden VND/VNĐ in text")
+                if CURRENCY_K_PRICE_RE.search(node):
+                    errors.append(f"data/menu.json ({trail}): forbidden 'k' price")
+
+        walk_menu(menu_data, "")
+
+    return errors
+
+
+def check_images_exist(root: Path) -> list[str]:
+    """Check 4: Every /images/... reference in src/, index.html, data/ exists in public/ and dist/."""
+    errors: list[str] = []
+    dist_dir = root / "dist"
+    if not dist_dir.is_dir():
+        return ["dist/: directory missing (run npm run build first)"]
+
+    refs: dict[str, set[str]] = {}
+    targets = iter_files(
+        root,
+        ["src", "index.html", "data/venue.json", "data/menu.json"],
+    )
+    for path in targets:
+        if path.suffix.lower() not in TEXT_EXTENSIONS:
+            continue
+        rel = path.relative_to(root).as_posix()
+        text = path.read_text(encoding="utf-8")
+        for match in IMAGE_REF_RE.finditer(text):
+            img_ref = match.group(0)
+            refs.setdefault(img_ref, set()).add(rel)
+
+    if not refs:
+        errors.append("No /images/... references found across src/ and data/")
+        return errors
+
+    for img_ref, sources in sorted(refs.items()):
+        rel_asset = img_ref.lstrip("/")
+        pub_file = root / "public" / rel_asset
+        dist_file = dist_dir / rel_asset
+        src_list = ", ".join(sorted(sources))
+
+        if not pub_file.is_file() or pub_file.stat().st_size == 0:
+            errors.append(f"Missing or empty in public/: {img_ref} (from {src_list})")
+        if not dist_file.is_file() or dist_file.stat().st_size == 0:
+            errors.append(f"Missing or empty in dist/: {img_ref} (from {src_list})")
+
+    return errors
+
+
+def check_forbidden_logos(root: Path) -> list[str]:
+    """Check 5: Zero references to raw source/master logos in src/, index.html, data/, or dist/."""
+    errors: list[str] = []
+    targets = iter_files(root, ["src", "index.html", "data", "dist"])
+
+    for path in targets:
+        if path.suffix.lower() not in TEXT_EXTENSIONS:
+            continue
+        content = path.read_text(encoding="utf-8", errors="replace")
+        rel = path.relative_to(root).as_posix()
+        for bad in FORBIDDEN_LOGOS:
+            if bad in content:
+                errors.append(f"{rel}: forbidden logo reference '{bad}'")
+
+    return errors
+
+
+def check_dist_index_html(root: Path) -> list[str]:
+    """Check 6: dist/index.html exists with required place meta tags and fonts."""
+    errors: list[str] = []
+    dist_index = root / "dist" / "index.html"
+    if not dist_index.is_file():
+        return ["dist/index.html: file does not exist"]
+
+    html = dist_index.read_text(encoding="utf-8")
+
+    if not re.search(
+        r'<meta\b[^>]*name=["\']site-kind["\'][^>]*content=["\']place["\']',
+        html,
+        re.IGNORECASE,
+    ):
+        errors.append('dist/index.html: missing <meta name="site-kind" content="place">')
+
+    if not re.search(
+        r'<meta\b[^>]*name=["\']page-kind["\'][^>]*content=["\']place["\']',
+        html,
+        re.IGNORECASE,
+    ):
+        errors.append('dist/index.html: missing <meta name="page-kind" content="place">')
+
+    if "Fraunces" not in html:
+        errors.append("dist/index.html: missing Google Fonts reference for Fraunces")
+
+    if "Be+Vietnam+Pro" not in html and "Be Vietnam Pro" not in html:
+        errors.append(
+            "dist/index.html: missing Google Fonts reference for Be Vietnam Pro"
+        )
+
+    return errors
+
+
+def main() -> int:
+    root = Path(__file__).resolve().parent.parent
+
+    checks: list[tuple[str, list[str]]] = [
+        ("1. Banned Vietnamese AI clichés", check_banned_cliches(root)),
+        ("2. Forbidden UI emojis", check_ui_emojis(root)),
+        ("3. Currency symbol consistency", check_currency_consistency(root)),
+        ("4. Image assets in public/ & dist/", check_images_exist(root)),
+        ("5. Forbidden source/master logos", check_forbidden_logos(root)),
+        ("6. dist/index.html metadata & fonts", check_dist_index_html(root)),
+    ]
+
+    total_failures = 0
+    for label, issues in checks:
+        if issues:
+            total_failures += len(issues)
+            print(f"[FAIL] {label} ({len(issues)} issue(s))")
+            for issue in issues:
+                print(f"  - {issue}")
+        else:
+            print(f"[PASS] {label}")
+
+    if total_failures > 0:
+        print(f"\nverify_site.py FAILED with {total_failures} issue(s).")
+        return 1
+
+    print("\nverify_site.py PASSED all 6 checks.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
