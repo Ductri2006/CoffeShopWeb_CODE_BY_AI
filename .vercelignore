@@ -1,0 +1,16 @@
+node_modules
+dist
+.git
+.agents
+.swarm-dod
+.taste-skill
+.impeccable
+.vite
+tests
+AGENTS.md
+DESIGN.md
+RESEARCH.md
+scripts/optimize_images.py
+scripts/verify_site.py
+public/images/logo-phuong-cac-source.png
+public/images/logo-phuong-cac-master.jpg
