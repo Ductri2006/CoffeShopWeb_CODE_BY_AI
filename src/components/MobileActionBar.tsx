@@ -159,7 +159,7 @@ export function MobileActionBar({ locale }: { locale: Locale }) {
           <a
             href={`tel:${phuongCacPhone.tel}`}
             tabIndex={callSheetOpen && !isHidden ? 0 : -1}
-            className="flex min-h-[44px] items-center justify-between gap-3 rounded-[3px] px-3 py-2 text-sm transition-colors duration-150 hover:bg-[var(--surface-deep)]"
+            className="flex min-h-[44px] touch-manipulation items-center justify-between gap-3 rounded-[3px] px-3 py-2 text-sm transition-[transform,background-color] duration-150 ease-[var(--ease-tactile)] hover:bg-[var(--surface-deep)] active:scale-[0.98]"
           >
             <span className="font-medium text-[var(--ink-on-deep)]">
               Phượng Các
@@ -172,7 +172,7 @@ export function MobileActionBar({ locale }: { locale: Locale }) {
           <a
             href={`tel:${papaxotBranchTel}`}
             tabIndex={callSheetOpen && !isHidden ? 0 : -1}
-            className="flex min-h-[44px] items-center justify-between gap-3 rounded-[3px] px-3 py-2 text-sm transition-colors duration-150 hover:bg-[var(--surface-deep)]"
+            className="flex min-h-[44px] touch-manipulation items-center justify-between gap-3 rounded-[3px] px-3 py-2 text-sm transition-[transform,background-color] duration-150 ease-[var(--ease-tactile)] hover:bg-[var(--surface-deep)] active:scale-[0.98]"
           >
             <span className="font-medium text-[var(--ink-on-deep)]">
               Papaxốt 213A
@@ -186,7 +186,7 @@ export function MobileActionBar({ locale }: { locale: Locale }) {
             type="button"
             tabIndex={callSheetOpen && !isHidden ? 0 : -1}
             onClick={handleCopyAddress}
-            className="btn-tactile-compact flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[3px] border border-[var(--border-deep-hairline)] bg-[var(--surface-deep)] px-3 py-2 text-left text-xs font-semibold text-[var(--ink-on-deep)] transition-colors duration-150 hover:border-[var(--border-deep-control)]"
+            className="btn-tactile btn-tactile-compact flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[3px] border border-[var(--border-deep-hairline)] bg-[var(--surface-deep)] px-3 py-2 text-left text-xs font-semibold text-[var(--ink-on-deep)] hover:border-[var(--border-deep-control)]"
           >
             <span>
               {copied ? copy.visit.copiedAddress : copy.visit.copyAddress}

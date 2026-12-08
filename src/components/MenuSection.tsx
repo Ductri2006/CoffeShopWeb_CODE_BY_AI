@@ -558,8 +558,7 @@ export function MenuSection({
                 }
               }}
               aria-label={`${copy.menu.openPosterLabel}: ${itemName}`}
-              style={{ padding: 0 }}
-              className="photo-frame btn-tactile btn-tactile-compact w-[52px] h-[52px] shrink-0"
+              className="photo-frame btn-tactile btn-tactile-compact p-0 w-[52px] h-[52px] shrink-0"
             >
               <img
                 src={item.image}
@@ -654,8 +653,7 @@ export function MenuSection({
                     setActiveTab(tab.id);
                   }}
                   onKeyDown={(e) => handleTabKeyDown(e, index)}
-                  style={{ padding: '0.5rem 0.5rem' }}
-                  className="btn-tactile min-h-[44px] w-full text-center text-xs sm:text-sm font-semibold text-[var(--ink-primary)] rounded-[2px] leading-tight"
+                  className="btn-tactile min-h-[44px] w-full px-2 py-2 text-center text-xs sm:text-sm font-semibold text-[var(--ink-primary)] rounded-[2px] leading-tight"
                 >
                   {tab.label}
                 </button>
@@ -714,8 +712,7 @@ export function MenuSection({
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label={copy.menu.clearSearch}
-                style={{ padding: 0 }}
-                className="btn-tactile btn-tactile-compact absolute inset-y-0 right-1 my-auto h-[44px] w-[44px] text-[var(--ink-primary)] hover:bg-[var(--bg-sage-soft)]"
+                className="btn-tactile btn-tactile-compact p-0 absolute inset-y-0 right-1 my-auto h-[44px] w-[44px] text-[var(--ink-primary)] hover:bg-[var(--bg-sage-soft)]"
               >
                 <CloseIcon size={17} />
               </button>
@@ -867,9 +864,8 @@ export function MenuSection({
               <button
                 type="button"
                 onClick={() => openPosterLightbox(bannerPoster.id)}
-                style={{ padding: 0 }}
                 aria-label={`${copy.menu.openPosterLabel}: ${pickLocale(bannerPoster.title, locale)}`}
-                className="group photo-frame btn-tactile mt-6 block w-full overflow-hidden text-left"
+                className="group photo-frame btn-tactile p-0 mt-6 block w-full overflow-hidden text-left"
               >
                 <img
                   src={bannerPoster.image}
@@ -890,9 +886,8 @@ export function MenuSection({
                     key={poster.id}
                     type="button"
                     onClick={() => openPosterLightbox(poster.id)}
-                    style={{ padding: 0 }}
                     aria-label={`${copy.menu.openPosterLabel}: ${title}`}
-                    className="group btn-tactile flex-col items-stretch text-left rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] overflow-hidden"
+                    className="group btn-tactile p-0 flex flex-col items-stretch justify-start gap-0 text-left rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] overflow-hidden"
                   >
                     <div className="photo-frame w-full aspect-[1400/1880] border-0 rounded-none">
                       <img
@@ -935,9 +930,8 @@ export function MenuSection({
                 <button
                   type="button"
                   onClick={() => openPosterLightbox(bannerPoster.id)}
-                  style={{ padding: 0 }}
                   aria-label={`${copy.menu.openPosterLabel}: ${pickLocale(bannerPoster.title, locale)}`}
-                  className="group photo-frame btn-tactile block w-full overflow-hidden"
+                  className="group photo-frame btn-tactile p-0 block w-full overflow-hidden"
                 >
                   <img
                     src={bannerPoster.image}
@@ -990,9 +984,8 @@ export function MenuSection({
                           onClick={() =>
                             openCategoryImagesLightbox(category, brandId)
                           }
-                          style={{ padding: 0 }}
                           aria-label={`${copy.menu.openPosterLabel}: ${catName}`}
-                          className={`group photo-frame btn-tactile mt-4 block w-full ${getCategoryPhotoFrameClass(
+                          className={`group photo-frame btn-tactile p-0 mt-4 block w-full ${getCategoryPhotoFrameClass(
                             category.image,
                           )}`}
                         >

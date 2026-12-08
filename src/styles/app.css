@@ -17,6 +17,18 @@ body {
   font-family: var(--font-sans);
   line-height: 1.6;
   overflow-x: clip;
+  caret-color: var(--ink-primary);
+}
+
+::selection {
+  background-color: var(--accent-luminous);
+  color: var(--ink-primary);
+}
+
+[data-surface="deep"] ::selection,
+.surface-deep ::selection {
+  background-color: var(--accent-luminous);
+  color: var(--surface-deep);
 }
 
 .font-display,
@@ -127,194 +139,197 @@ h1 {
   filter: blur(2px);
 }
 
-/* Photo frame zoom strictly on fine pointer devices */
-.photo-frame {
-  overflow: hidden;
-  border-radius: 3px;
-  border: 1px solid var(--border-hairline);
-  background-color: var(--bg-sage-soft);
-}
-
-.photo-frame__img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(1);
-  transition: transform 360ms var(--ease-editorial);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .photo-frame:hover .photo-frame__img,
-  .group:hover .photo-frame__img {
-    transform: scale(1.025);
-  }
-}
-
-/* ==========================================================================
-   Tactile Non-AI Button Engineering Classes
-   - Zero neon glow, zero ripple, zero gradient shimmer, zero transition: all
-   ========================================================================== */
-
-.btn-tactile {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  padding: 0.625rem 1.125rem;
-  border-radius: 3px;
-  font-family: var(--font-sans);
-  font-weight: 600;
-  line-height: 1.25;
-  text-decoration: none;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  transition:
-    transform 180ms var(--ease-tactile),
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
-}
-
-.btn-tactile:disabled {
-  opacity: 0.52;
-  cursor: not-allowed;
-}
-
-.btn-tactile:active:not(:disabled) {
-  transform: translateY(0.5px) scale(0.97);
-  transition-duration: 110ms;
-}
-
-.btn-tactile-compact {
-  min-height: 44px;
-  padding: 0.5rem 0.875rem;
-}
-
-.btn-tactile-compact:active:not(:disabled) {
-  transform: scale(0.96);
-  transition-duration: 100ms;
-}
-
-/* Primary action on light ground (#F4F7F2 / #E3EFE0) */
-.btn-primary-light {
-  background-color: var(--accent-luminous);
-  color: var(--ink-primary);
-  border: 1px solid var(--border-control);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .btn-primary-light:hover:not(:disabled) {
-    background-color: var(--accent-luminous-hover);
-    border-color: var(--ink-primary);
-    transform: translateY(-1px);
-  }
-}
-
-.btn-primary-light:active:not(:disabled) {
-  background-color: var(--accent-luminous-active);
-  border-color: var(--ink-primary);
-  transform: translateY(0.5px) scale(0.97);
-}
-
-/* Primary action on deep surface (#103531) */
-.btn-primary-deep {
-  background-color: var(--accent-luminous);
-  color: var(--surface-deep);
-  border: 1px solid transparent;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .btn-primary-deep:hover:not(:disabled) {
-    background-color: var(--accent-luminous-hover);
-    transform: translateY(-1px);
-  }
-}
-
-.btn-primary-deep:active:not(:disabled) {
-  background-color: var(--accent-luminous-active);
-  transform: translateY(0.5px) scale(0.97);
-}
-
-/* Secondary action on light ground */
-.btn-secondary-light {
-  background-color: var(--bg-ground);
-  color: var(--ink-primary);
-  border: 1px solid var(--border-control);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .btn-secondary-light:hover:not(:disabled) {
+@layer components {
+  /* Photo frame zoom strictly on fine pointer devices */
+  .photo-frame {
+    overflow: hidden;
+    border-radius: 3px;
+    border: 1px solid var(--border-hairline);
     background-color: var(--bg-sage-soft);
-    border-color: var(--ink-primary);
-    transform: translateY(-1px);
   }
-}
 
-.btn-secondary-light:active:not(:disabled) {
-  background-color: var(--bg-sage-mid);
-  border-color: var(--ink-primary);
-}
+  .photo-frame__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1);
+    transition: transform 360ms var(--ease-editorial);
+  }
 
-/* Secondary action on deep surface (#103531) */
-.btn-secondary-deep {
-  background-color: transparent;
-  color: var(--ink-on-deep);
-  border: 1px solid var(--border-deep-control);
-}
+  @media (hover: hover) and (pointer: fine) {
+    .photo-frame:hover .photo-frame__img,
+    .group:hover .photo-frame__img {
+      transform: scale(1.025);
+    }
+  }
 
-@media (hover: hover) and (pointer: fine) {
-  .btn-secondary-deep:hover:not(:disabled) {
-    background-color: var(--surface-deep-raised);
+  /* ========================================================================
+     Tactile Non-AI Button Engineering Classes
+     - Zero neon glow, zero ripple, zero gradient shimmer, zero transition: all
+     ======================================================================== */
+
+  .btn-tactile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.625rem 1.125rem;
+    border-radius: 3px;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    transition:
+      transform 180ms var(--ease-tactile),
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease;
+  }
+
+  .btn-tactile:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+  }
+
+  .btn-tactile:active:not(:disabled) {
+    transform: translateY(0.5px) scale(0.97);
+    transition-duration: 110ms;
+  }
+
+  .btn-tactile-compact {
+    min-height: 44px;
+    padding: 0.5rem 0.875rem;
+    touch-action: manipulation;
+  }
+
+  .btn-tactile-compact:active:not(:disabled) {
+    transform: scale(0.97);
+    transition-duration: 110ms;
+  }
+
+  /* Primary action on light ground (#F4F7F2 / #E3EFE0) */
+  .btn-primary-light {
+    background-color: var(--accent-luminous);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-control);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary-light:hover:not(:disabled) {
+      background-color: var(--accent-luminous-hover);
+      border-color: var(--ink-primary);
+      transform: translateY(-1px);
+    }
+  }
+
+  .btn-primary-light:active:not(:disabled) {
+    background-color: var(--accent-luminous-active);
+    border-color: var(--ink-primary);
+    transform: translateY(0.5px) scale(0.97);
+  }
+
+  /* Primary action on deep surface (#103531) */
+  .btn-primary-deep {
+    background-color: var(--accent-luminous);
+    color: var(--surface-deep);
+    border: 1px solid transparent;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary-deep:hover:not(:disabled) {
+      background-color: var(--accent-luminous-hover);
+      transform: translateY(-1px);
+    }
+  }
+
+  .btn-primary-deep:active:not(:disabled) {
+    background-color: var(--accent-luminous-active);
+    transform: translateY(0.5px) scale(0.97);
+  }
+
+  /* Secondary action on light ground */
+  .btn-secondary-light {
+    background-color: var(--bg-ground);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-control);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-secondary-light:hover:not(:disabled) {
+      background-color: var(--bg-sage-soft);
+      border-color: var(--ink-primary);
+      transform: translateY(-1px);
+    }
+  }
+
+  .btn-secondary-light:active:not(:disabled) {
+    background-color: var(--bg-sage-mid);
+    border-color: var(--ink-primary);
+  }
+
+  /* Secondary action on deep surface (#103531) */
+  .btn-secondary-deep {
+    background-color: transparent;
+    color: var(--ink-on-deep);
+    border: 1px solid var(--border-deep-control);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-secondary-deep:hover:not(:disabled) {
+      background-color: var(--surface-deep-raised);
+      border-color: var(--ink-on-deep);
+      transform: translateY(-1px);
+    }
+  }
+
+  .btn-secondary-deep:active:not(:disabled) {
+    background-color: rgba(244, 247, 242, 0.14);
     border-color: var(--ink-on-deep);
-    transform: translateY(-1px);
   }
-}
 
-.btn-secondary-deep:active:not(:disabled) {
-  background-color: rgba(244, 247, 242, 0.14);
-  border-color: var(--ink-on-deep);
-}
-
-/* Category filter & pairing chips (44px tap target minimum) */
-.btn-chip {
-  min-height: 44px;
-  padding: 0.5rem 0.9375rem;
-  border-radius: 3px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  white-space: nowrap;
-  background-color: var(--bg-ground);
-  color: var(--ink-primary);
-  border: 1px solid var(--border-hairline);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .btn-chip:hover:not(:disabled) {
-    background-color: var(--bg-sage-soft);
-    border-color: var(--border-control);
+  /* Category filter & pairing chips (44px tap target minimum) */
+  .btn-chip {
+    min-height: 44px;
+    padding: 0.5rem 0.9375rem;
+    border-radius: 3px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    background-color: var(--bg-ground);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-hairline);
   }
-}
 
-.btn-chip[aria-pressed="true"],
-.btn-chip[aria-selected="true"],
-.btn-chip[data-active="true"] {
-  background-color: var(--ink-primary);
-  color: var(--ink-on-deep);
-  border-color: var(--ink-primary);
-}
+  @media (hover: hover) and (pointer: fine) {
+    .btn-chip:hover:not(:disabled) {
+      background-color: var(--bg-sage-soft);
+      border-color: var(--border-control);
+    }
+  }
 
-/* Arrow nudge inside directional buttons */
-.btn-arrow__icon {
-  transition: transform 180ms var(--ease-tactile);
-}
+  .btn-chip[aria-pressed="true"],
+  .btn-chip[aria-selected="true"],
+  .btn-chip[data-active="true"] {
+    background-color: var(--ink-primary);
+    color: var(--ink-on-deep);
+    border-color: var(--ink-primary);
+  }
 
-@media (hover: hover) and (pointer: fine) {
-  .btn-arrow:hover:not(:disabled) .btn-arrow__icon {
-    transform: translateX(3px);
+  /* Arrow nudge inside directional buttons */
+  .btn-arrow__icon {
+    transition: transform 180ms var(--ease-tactile);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-arrow:hover:not(:disabled) .btn-arrow__icon {
+      transform: translateX(3px);
+    }
   }
 }
 

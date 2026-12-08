@@ -24,13 +24,13 @@ export function Header({
   return (
     <header className="sticky top-0 z-40 h-14 border-b border-[var(--border-hairline)] bg-[var(--bg-ground)] md:h-16">
       <a
-        href="#top"
+        href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2.5 focus:z-50 focus:rounded-[3px] focus:bg-[var(--ink-primary)] focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--ink-on-deep)]"
       >
         {copy.nav.skipToContent}
       </a>
 
-      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <a
           href="#top"
           aria-label={pickLocale(venueData.complex.name, locale)}
@@ -82,7 +82,7 @@ export function Header({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onLocaleChange(code)}
-                  className={`btn-tactile-compact relative z-10 inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[2px] px-2.5 text-xs font-semibold tracking-wide transition-colors duration-150 select-none ${
+                  className={`btn-tactile btn-tactile-compact relative z-10 min-h-[44px] min-w-[44px] rounded-[2px] px-2.5 text-xs font-semibold tracking-wide ${
                     active
                       ? 'text-[var(--ink-on-deep)]'
                       : 'text-[var(--ink-primary)] hover:text-[var(--ink-secondary)]'
@@ -96,7 +96,7 @@ export function Header({
 
           <a
             href="#thuc-don"
-            className="btn-tactile-compact btn-secondary-light inline-flex min-h-[44px] items-center rounded-[3px] px-3 text-xs font-semibold whitespace-nowrap md:hidden"
+            className="btn-tactile btn-tactile-compact btn-secondary-light inline-flex min-h-[44px] items-center rounded-[3px] px-3 text-xs font-semibold whitespace-nowrap md:hidden"
           >
             {copy.nav.menu}
           </a>

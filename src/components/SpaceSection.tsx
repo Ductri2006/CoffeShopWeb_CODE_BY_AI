@@ -21,7 +21,7 @@ export function SpaceSection({ locale }: { locale: Locale }) {
       aria-labelledby="space-heading"
       className="border-t border-[var(--border-hairline)] bg-[var(--bg-ground)] py-14 md:py-20"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-6">
             <h2
@@ -36,7 +36,7 @@ export function SpaceSection({ locale }: { locale: Locale }) {
             <p className="max-w-[65ch] text-base leading-relaxed text-[var(--ink-secondary)]">
               {pickLocale(venueData.complex.sharedModelNote, locale)}
             </p>
-            <p className="border-l-2 border-[var(--bg-sage-mid)] pl-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
+            <p className="rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
               <span className="font-semibold text-[var(--ink-primary)]">
                 {copy.space.parkingLabel}:{' '}
               </span>

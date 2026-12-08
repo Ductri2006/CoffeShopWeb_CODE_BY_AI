@@ -243,7 +243,7 @@ export function PosterLightbox({
   const canNavigate = items.length > 1;
   const isPoster = asset.kind === 'poster';
   const jumpCategoryLabel =
-    locale === 'vi' ? 'Xem bảng chữ mục này' : 'View text list for this section';
+    locale === 'vi' ? 'Xem bảng chữ mục này' : 'View dishes in menu';
 
   const handlePrev = () => {
     if (!canNavigate) return;
