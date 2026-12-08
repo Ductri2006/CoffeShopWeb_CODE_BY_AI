@@ -82,7 +82,7 @@ export function App() {
     >
       <Header locale={locale} onLocaleChange={setLocale} />
 
-      <main id="main-content" className="outline-none">
+      <main id="main-content" tabIndex={-1} className="outline-none">
         <Hero locale={locale} status={status} />
         <SpaceSection locale={locale} />
         <PairingStrip

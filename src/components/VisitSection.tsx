@@ -183,7 +183,7 @@ export function VisitSection({
       aria-labelledby="visit-heading"
       className="surface-deep bg-[var(--surface-deep)] text-[var(--ink-on-deep)] py-16 md:py-24"
     >
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <h2
           id="visit-heading"
           className="text-lg sm:text-xl font-medium tracking-[-0.01em] text-[var(--ink-on-deep-muted)]"
@@ -360,30 +360,32 @@ export function VisitSection({
                 {pickLocale(venue.complex.parking, locale)}
               </p>
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[var(--ink-on-deep-muted)]">
-                <span className="inline-flex items-center gap-1.5 text-[var(--ink-on-deep)] font-medium">
-                  <StarIcon size={15} className="text-[var(--accent-luminous)]" />
-                  <span>{copy.visit.ratingLabel}:</span>
+              <div className="space-y-1.5 text-sm text-[var(--ink-on-deep-muted)]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-on-deep-muted)]">
+                  <StarIcon size={14} className="text-[var(--accent-luminous)]" />
+                  <span>{copy.visit.ratingLabel}</span>
                 </span>
 
-                {ratingEntries.map((entry) => (
-                  <a
-                    key={entry.brandName}
-                    href={entry.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 text-[var(--ink-on-deep)] hover:text-[var(--accent-luminous)] transition-colors duration-150 tabular"
-                  >
-                    <span>{entry.brandName}</span>
-                    <span className="font-semibold text-[var(--accent-luminous)]">
-                      {formatRatingScore(entry.rating.score)}/5
-                    </span>
-                    <span className="text-[var(--ink-on-deep-muted)]">
-                      · {entry.rating.count} {copy.visit.reviewsUnit}
-                    </span>
-                    <ArrowUpRightIcon size={14} className="text-[var(--ink-on-deep-muted)]" />
-                  </a>
-                ))}
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                  {ratingEntries.map((entry) => (
+                    <a
+                      key={entry.brandName}
+                      href={entry.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 text-[var(--ink-on-deep)] hover:text-[var(--accent-luminous)] transition-colors duration-150 tabular"
+                    >
+                      <span>{entry.brandName}</span>
+                      <span className="font-semibold text-[var(--accent-luminous)]">
+                        {formatRatingScore(entry.rating.score)}/5
+                      </span>
+                      <span className="text-[var(--ink-on-deep-muted)]">
+                        · {entry.rating.count} {copy.visit.reviewsUnit}
+                      </span>
+                      <ArrowUpRightIcon size={14} className="text-[var(--ink-on-deep-muted)]" />
+                    </a>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

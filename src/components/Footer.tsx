@@ -56,7 +56,7 @@ export function Footer({
       data-surface="deep"
       className="surface-deep bg-[var(--surface-deep)] text-[var(--ink-on-deep)] border-t border-[var(--border-deep-hairline)] pt-12 pb-28 md:pb-12"
     >
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12 md:items-start">
           {/* Left: Light logo, heritage note & copyright */}
           <div className="md:col-span-5 space-y-4">
@@ -85,7 +85,7 @@ export function Footer({
                 <a
                   key={item.href}
                   href={item.href}
-                  className="inline-flex min-h-[44px] items-center text-sm font-medium text-[var(--ink-on-deep)] hover:text-[var(--accent-luminous)] transition-colors duration-150"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center text-sm font-medium text-[var(--ink-on-deep)] hover:text-[var(--accent-luminous)] transition-colors duration-150"
                 >
                   {item.label}
                 </a>
@@ -113,7 +113,7 @@ export function Footer({
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 text-sm text-[var(--ink-on-deep)] hover:text-[var(--accent-luminous)] transition-colors duration-150"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 text-sm text-[var(--ink-on-deep)] hover:text-[var(--accent-luminous)] transition-colors duration-150"
                   >
                     <span>{social.label}</span>
                     <ArrowUpRightIcon size={14} className="text-[var(--ink-on-deep-muted)]" />

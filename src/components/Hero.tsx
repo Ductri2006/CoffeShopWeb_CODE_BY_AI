@@ -77,7 +77,7 @@ export function Hero({
       aria-labelledby="hero-heading"
       className="bg-[var(--bg-ground)]"
     >
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 md:py-12 lg:py-14">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 md:py-12 lg:py-14">
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:items-center lg:gap-10">
           <div className="lg:col-span-5">
             <h1
@@ -144,7 +144,8 @@ export function Hero({
                         </span>
                         <span aria-hidden="true"> · </span>
                         <span>
-                          {kitchen.live.state === 'open'
+                          {kitchen.live.state === 'open' ||
+                          kitchen.live.state === 'closed'
                             ? hoursRange
                             : `${hoursRange} · ${info.detail}`}
                         </span>
