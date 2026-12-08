@@ -7,7 +7,11 @@ import {
   useState,
 } from 'react';
 import { getCopy } from '../i18n/copy.ts';
-import { formatVnd, pickLocale } from '../lib/formatters.ts';
+import {
+  formatVnd,
+  pickLocale,
+  truncateDisplayQuery,
+} from '../lib/formatters.ts';
 import { flattenMenuItems, searchMenuItems } from '../lib/vietnameseSearch.ts';
 import type {
   BrandKey,
@@ -95,6 +99,18 @@ function getCategoryPhotoFrameClass(src: string): string {
 function getAssetKind(src: string): 'poster' | 'dish' {
   return src.includes('/images/posters/') ? 'poster' : 'dish';
 }
+
+function isVerifiedVegetarianItem(item: MenuItem): boolean {
+  return (
+    item.name.vi.includes('(Chay)') ||
+    item.name.en.toLowerCase().includes('vegetarian')
+  );
+}
+
+const KITCHEN_BADGE_LABEL: Record<BrandKey, string> = {
+  phuong_cac: 'Phượng Các',
+  papaxot_garden: 'Papaxốt Garden',
+};
 
 export function MenuSection({
   locale,
@@ -584,16 +600,21 @@ export function MenuSection({
     item,
     rowIndex,
     subtitleLabel,
+    categorySubtitle,
+    showKitchenBadge = false,
   }: {
     brandId: BrandKey;
     category: MenuCategory;
     item: MenuItem;
     rowIndex: number;
     subtitleLabel?: string;
+    categorySubtitle?: string;
+    showKitchenBadge?: boolean;
   }) => {
     const itemKey = `${brandId}:${category.id}:${item.name.vi}`;
     const isHighlighted = highlightedItemKey === itemKey;
     const itemName = pickLocale(item.name, locale);
+    const isVegetarian = isVerifiedVegetarianItem(item);
 
     return (
       <div
@@ -650,8 +671,26 @@ export function MenuSection({
                 {itemName}
               </span>
               {renderTagBadge(item.tag)}
+              {isVegetarian ? (
+                <span className="inline-flex items-center rounded-[2px] bg-[#CEE2C8] px-1.5 py-0.5 text-[11px] font-semibold text-[#123B37]">
+                  {locale === 'vi' ? 'Chay' : 'Veg'}
+                </span>
+              ) : null}
             </div>
-            {subtitleLabel ? (
+            {showKitchenBadge ? (
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[var(--ink-secondary)]">
+                <span
+                  className={
+                    brandId === 'papaxot_garden'
+                      ? 'inline-flex items-center rounded-[2px] bg-[var(--surface-deep)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--ink-on-deep)]'
+                      : 'inline-flex items-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--ink-primary)]'
+                  }
+                >
+                  {KITCHEN_BADGE_LABEL[brandId]}
+                </span>
+                {categorySubtitle ? <span>{categorySubtitle}</span> : null}
+              </div>
+            ) : subtitleLabel ? (
               <span className="block text-xs text-[var(--ink-secondary)] mt-0.5">
                 {subtitleLabel}
               </span>
@@ -920,8 +959,8 @@ export function MenuSection({
         {/* Cross-brand search / scoped quick-filter view */}
         {isFiltering ? (
           <div className="pt-8">
-            <div className="flex flex-col gap-3 rounded-[3px] border border-[var(--border-control)] bg-[var(--bg-sage-soft)] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1">
+            <div className="min-w-0 max-w-full overflow-hidden flex flex-col gap-3 rounded-[3px] border border-[var(--border-control)] bg-[var(--bg-sage-soft)] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 max-w-full overflow-hidden flex-1 space-y-1">
                 <p
                   role="status"
                   aria-live="polite"
@@ -935,7 +974,7 @@ export function MenuSection({
                       ? `Đang hiện ${filteredItems.length} / ${currentBrandItemCount} món tại ${currentBrandLabel}`
                       : `Showing ${filteredItems.length} / ${currentBrandItemCount} items at ${currentBrandLabel}`}
                 </p>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-secondary)]">
+                <div className="min-w-0 max-w-full flex flex-wrap items-center gap-2 text-xs text-[var(--ink-secondary)]">
                   {quickFilter !== 'all' ? (
                     <span className="inline-flex items-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] px-2 py-0.5 font-medium text-[var(--ink-primary)]">
                       {locale === 'vi' ? 'Bộ lọc:' : 'Filter:'}{' '}
@@ -943,20 +982,22 @@ export function MenuSection({
                     </span>
                   ) : null}
                   {hasTextQuery ? (
-                    <span className="inline-flex items-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] px-2 py-0.5 font-medium text-[var(--ink-primary)]">
-                      “{query.trim()}”
+                    <span className="inline-flex min-w-0 max-w-full items-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] px-2 py-0.5 font-medium text-[var(--ink-primary)]">
+                      <span className="min-w-0 max-w-full break-all [overflow-wrap:anywhere]">
+                        “{truncateDisplayQuery(query.trim(), 36)}”
+                      </span>
                     </span>
                   ) : null}
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
                 {!hasTextQuery && quickFilter !== 'all' ? (
                   <button
                     type="button"
                     aria-pressed={searchBothBrands}
                     onClick={() => setSearchBothBrands((prev) => !prev)}
-                    className="btn-tactile btn-chip min-h-[44px] text-xs sm:text-sm tabular"
+                    className="btn-tactile btn-chip min-h-[44px] max-w-full text-xs sm:text-sm tabular"
                   >
                     {searchBothBrands
                       ? locale === 'vi'
@@ -971,9 +1012,9 @@ export function MenuSection({
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="btn-tactile btn-primary-light min-h-[44px] text-xs sm:text-sm tabular"
+                  className="btn-tactile btn-primary-light min-h-[44px] max-w-full text-xs sm:text-sm tabular"
                 >
-                  <CloseIcon size={15} />
+                  <CloseIcon size={15} className="shrink-0" />
                   <span>
                     {locale === 'vi'
                       ? `Xóa bộ lọc · Hiện đủ ${showCrossBrandScope ? totalMenuCount : currentBrandItemCount} món`
@@ -1009,13 +1050,16 @@ export function MenuSection({
                     name: entry.categoryName,
                     items: [entry.item],
                   };
-                  const subtitle = `${pickLocale(entry.brandName, locale)} · ${pickLocale(entry.categoryName, locale)}`;
+                  const categoryName = pickLocale(entry.categoryName, locale);
+                  const subtitle = `${pickLocale(entry.brandName, locale)} · ${categoryName}`;
                   return renderMenuItemRow({
                     brandId: entry.brandId,
                     category: categoryStub,
                     item: entry.item,
                     rowIndex: idx,
                     subtitleLabel: subtitle,
+                    categorySubtitle: categoryName,
+                    showKitchenBadge: true,
                   });
                 })}
               </div>

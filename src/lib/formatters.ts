@@ -31,3 +31,15 @@ export function formatHourRange(open: string, close: string): string {
 export function formatRatingScore(score: number): string {
   return score.toFixed(1);
 }
+
+/**
+ * Trims and truncates a search query by Unicode code points so surrogate pairs
+ * (emojis, combined characters) are never split mid-character.
+ */
+export function truncateDisplayQuery(raw: string, maxChars = 40): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const limit = Math.max(0, maxChars);
+  const chars = Array.from(trimmed);
+  return chars.length <= limit ? trimmed : `${chars.slice(0, limit).join('')}…`;
+}
