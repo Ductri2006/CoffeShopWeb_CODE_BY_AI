@@ -1,0 +1,153 @@
+{
+  "complex": {
+    "name": {
+      "vi": "Phượng Các Cafe & Food × Papaxốt Garden",
+      "en": "Phượng Các Cafe & Food × Papaxốt Garden"
+    },
+    "heritageYear": 1989,
+    "address": {
+      "street": "213A Nam Kỳ Khởi Nghĩa",
+      "wardCurrent": {
+        "vi": "Phường Xuân Hòa, TP. Hồ Chí Minh 700000",
+        "en": "Xuan Hoa Ward, Ho Chi Minh City 700000"
+      },
+      "wardLegacyNote": {
+        "vi": "Trước đây thuộc Phường Võ Thị Sáu (Phường 7 cũ), Quận 3 · Số cũ 213Bis",
+        "en": "Formerly Vo Thi Sau Ward (Ward 7), District 3 · Also listed as 213Bis"
+      },
+      "plusCode": "QMQP+36 Xuân Hòa, Hồ Chí Minh"
+    },
+    "coordinates": {
+      "lat": 10.7876976,
+      "lng": 106.6855204
+    },
+    "directions": {
+      "googleMapsUrl": "https://www.google.com/maps/dir/?api=1&destination=10.7876976,106.6855204",
+      "appleMapsUrl": "https://maps.apple.com/?daddr=10.7876976,106.6855204&q=Cafe+Phuong+Cac",
+      "googleMapsPlacePhuongCac": "https://www.google.com/maps/place/Cafe+Ph%C6%B0%E1%BB%A3ng+C%C3%A1c/@10.7876976,106.6855204,17z",
+      "googleMapsPlacePapaxot": "https://www.google.com/maps/place/Papax%E1%BB%91t+Garden+-+C%C6%A1m+x%C3%A8o+v%C3%A0+b%C3%B2+n%C6%B0%E1%BB%9Bng+ch%E1%BA%A3o+-+Nam+K%E1%BB%B3+Kh%E1%BB%9Fi+Ngh%C4%A9a/@10.7875054,106.6854643,17z"
+    },
+    "sharedModelNote": {
+      "vi": "Cùng nằm trong khuôn viên sân vườn 213A Nam Kỳ Khởi Nghĩa: khách ngồi tại sân vườn hay phòng máy lạnh đều có thể gọi chung đồ uống Phượng Các, bếp FOOD '54 và các món chảo nóng Papaxốt tại cùng một bàn.",
+      "en": "Sharing one garden courtyard at 213A Nam Ky Khoi Nghia: guests seated outdoors or in the air-conditioned room can order Phượng Các drinks, FOOD '54 kitchen plates, and Papaxốt sizzling skillets together at a single table."
+    },
+    "parking": {
+      "vi": "Giữ xe máy miễn phí ngay trong khuôn viên 213A; bãi ô tô giới hạn (khoảng 3 chỗ).",
+      "en": "Free motorbike parking inside the 213A compound; limited car parking (~3 spaces)."
+    },
+    "zones": [
+      {
+        "id": "garden-courtyard",
+        "title": {
+          "vi": "Sân vườn tán cây 213A",
+          "en": "Shaded garden courtyard"
+        },
+        "summary": {
+          "vi": "Bước qua hẻm nhỏ số 213A là khoảng sân biệt thự rộng, nhiều cây xanh, tiểu cảnh bonsai và bàn gỗ dưới dù che nắng.",
+          "en": "Stepping past the 213A entrance opens into a quiet courtyard lined with mature shade trees, bonsai planters, and umbrella-shaded tables."
+        },
+        "image": "/images/garden-seating.jpg"
+      },
+      {
+        "id": "koi-pond-deck",
+        "title": {
+          "vi": "Hồ cá Koi & sàn gỗ",
+          "en": "Koi pond & timber deck"
+        },
+        "summary": {
+          "vi": "Khu sàn gỗ cuối sân nhìn thẳng ra hồ cá Koi, thoáng gió vào buổi sáng sớm và chiều mát.",
+          "en": "The rear timber deck borders a koi pond, offering an airy outdoor corner from early morning into the evening."
+        },
+        "image": "/images/koi-pond-deck.jpg"
+      },
+      {
+        "id": "indoor-ac",
+        "title": {
+          "vi": "Phòng máy lạnh yên tĩnh",
+          "en": "Air-conditioned indoor hall"
+        },
+        "summary": {
+          "vi": "Bàn gỗ ghế mây rộng rãi, ánh sáng dịu và nhạc nền nhẹ, phù hợp ngồi làm việc laptop hoặc gặp gỡ gia đình buổi trưa.",
+          "en": "Rattan and timber seating indoors with soft background music, suited for laptop sessions, family lunches, and midday breaks."
+        },
+        "image": "/images/indoor-ac-room.jpg"
+      },
+      {
+        "id": "sizzling-kitchen",
+        "title": {
+          "vi": "Tổ hợp Phượng Các × Papaxốt Garden",
+          "en": "Phượng Các × Papaxốt Garden table"
+        },
+        "summary": {
+          "vi": "Ăn trưa, ăn tối với cơm xèo, mì xèo, bò chảo nóng Papaxốt rồi gọi thêm cà phê phin hoặc trà thanh nhiệt Phượng Các ngay tại chỗ.",
+          "en": "Pair Papaxốt's hot cast-iron rice, noodles, and steak skillets with Phượng Các phin coffee or herbal teas without changing tables."
+        },
+        "image": "/images/papaxot-courtyard.jpg"
+      }
+    ]
+  },
+  "brands": {
+    "phuong_cac": {
+      "name": "Cafe Phượng Các",
+      "subtitle": {
+        "vi": "Phượng Các 1989 · Cafe & FOOD '54",
+        "en": "Phượng Các 1989 · Cafe & FOOD '54"
+      },
+      "hours": {
+        "open": "07:00",
+        "close": "22:30",
+        "label": {
+          "vi": "07:00 – 22:30 (Hằng ngày)",
+          "en": "07:00 – 22:30 (Daily)"
+        }
+      },
+      "phone": {
+        "display": "028 3932 7484",
+        "tel": "+842839327484"
+      },
+      "rating": {
+        "score": 4.2,
+        "count": 820,
+        "source": "Google Maps",
+        "capturedAt": "2026-12"
+      },
+      "socials": {
+        "facebook": "https://www.facebook.com/phuongcaccafe",
+        "foody": "https://www.foody.vn/ho-chi-minh/phuong-cac-cafe"
+      }
+    },
+    "papaxot_garden": {
+      "name": "Papaxốt Garden",
+      "subtitle": {
+        "vi": "Cơm xèo & Bò nướng chảo · Chi nhánh Nam Kỳ Khởi Nghĩa",
+        "en": "Sizzling Rice & Cast-Iron Skillets · Nam Ky Khoi Nghia"
+      },
+      "hours": {
+        "open": "09:00",
+        "close": "21:30",
+        "label": {
+          "vi": "09:00 – 21:30 (Hằng ngày)",
+          "en": "09:00 – 21:30 (Daily)"
+        }
+      },
+      "phone": {
+        "display": "1900 299 298",
+        "tel": "1900299298",
+        "branchDisplay": "0377 977 213",
+        "branchTel": "+84377977213"
+      },
+      "rating": {
+        "score": 4.0,
+        "count": 324,
+        "source": "Google Maps",
+        "capturedAt": "2026-12"
+      },
+      "socials": {
+        "tiktok": "https://www.tiktok.com/@papaxot_official",
+        "facebook": "https://www.facebook.com/papaxot/",
+        "instagram": "https://www.instagram.com/papaxotofficial/",
+        "grabDineOut": "https://dineout.grab.com/vn/vi/restaurants/papaxot-com-xeo-bo-bit-tet-nam-ky-khoi-nghia--5-C2JZL2CFAFNZEA"
+      }
+    }
+  }
+}

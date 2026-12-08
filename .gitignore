@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.swarm-dod/
+.taste-skill/
+.impeccable/
+.vite/
+*.local
+.DS_Store
+Thumbs.db

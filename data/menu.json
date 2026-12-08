@@ -1,0 +1,358 @@
+{
+  "currency": "VND",
+  "updatedAt": "2026-03",
+  "sourceNote": {
+    "vi": "Tổng hợp từ thực đơn niêm yết trên Google Maps của Cafe Phượng Các (bảng Phượng Các 1989 & FOOD '54) và Papaxốt Garden (213A Nam Kỳ Khởi Nghĩa), đối chiếu trực tiếp với bộ poster chính thức từ chủ sở hữu Papaxốt.",
+    "en": "Compiled from verified Google Maps menus for Cafe Phượng Các (Phượng Các 1989 & FOOD '54) and Papaxốt Garden (213A Nam Ky Khoi Nghia), cross-checked with official Papaxốt brand menu posters."
+  },
+  "brands": [
+    {
+      "id": "phuong_cac",
+      "name": {
+        "vi": "Phượng Các 1989",
+        "en": "Phượng Các 1989"
+      },
+      "tagline": {
+        "vi": "Đồ uống sân vườn & Bếp FOOD '54 (07:00 – 22:30)",
+        "en": "Garden drinks & FOOD '54 kitchen (07:00 – 22:30)"
+      },
+      "categories": [
+        {
+          "id": "ca-phe-viet",
+          "name": { "vi": "Cà phê Việt", "en": "Vietnamese Coffee" },
+          "note": { "vi": "Nóng / Đá", "en": "Hot / Iced" },
+          "image": "/images/drinks/pc-salted-cream-coffee.jpg",
+          "items": [
+            { "name": { "vi": "Đen đá", "en": "Iced Black Coffee" }, "price": 47000, "image": "/images/drinks/pc-salted-cream-coffee.jpg" },
+            { "name": { "vi": "Sữa đá", "en": "Iced Milk Coffee (Cà phê sữa đá)" }, "price": 52000, "image": "/images/drinks/pc-iced-coffee-duo.jpg" },
+            { "name": { "vi": "Bạc xỉu đá", "en": "Iced White Milk Coffee (Bạc xỉu)" }, "price": 59000, "image": "/images/drinks/pc-garden-bac-xiu.jpg" },
+            { "name": { "vi": "Cà phê kem muối", "en": "Salted Cream Coffee" }, "price": 65000, "tag": "signature", "image": "/images/drinks/pc-salted-cream-coffee.jpg" },
+            { "name": { "vi": "Bạc xỉu sương sáo", "en": "Bạc Xỉu with Herbal Jelly" }, "price": 68000 },
+            { "name": { "vi": "Cà phê dừa (xu xoa / sương sáo)", "en": "Coconut Coffee with Seaweed Jelly" }, "price": 69000 }
+          ]
+        },
+        {
+          "id": "ca-phe-y",
+          "name": { "vi": "Cà phê Ý", "en": "Espresso Bar" },
+          "note": { "vi": "Nóng / Đá", "en": "Hot / Iced" },
+          "image": "/images/drinks/pc-latte-croissant.jpg",
+          "items": [
+            { "name": { "vi": "Espresso", "en": "Espresso" }, "price": 59000 },
+            { "name": { "vi": "Americano", "en": "Americano" }, "price": 59000 },
+            { "name": { "vi": "Latte", "en": "Caffè Latte" }, "price": 65000, "image": "/images/drinks/pc-latte-croissant.jpg" },
+            { "name": { "vi": "Cappuccino", "en": "Cappuccino" }, "price": 65000, "image": "/images/drinks/pc-latte-fruit-juice.jpg" },
+            { "name": { "vi": "Cà phê cacao", "en": "Cacao Espresso" }, "price": 69000 },
+            { "name": { "vi": "Cà phê caramel", "en": "Caramel Espresso" }, "price": 69000 }
+          ]
+        },
+        {
+          "id": "mon-ngon-quan-minh",
+          "name": { "vi": "Món ngon quán mình", "en": "House Signatures" },
+          "image": "/images/drinks/pc-iced-coffee-duo.jpg",
+          "items": [
+            { "name": { "vi": "Chè tuyết", "en": "Snow Bird's Nest Sweet Soup (Chè tuyết)" }, "price": 65000 },
+            { "name": { "vi": "Xí muội dâu rừng", "en": "Salted Plum & Wild Berry" }, "price": 68000, "image": "/images/drinks/pc-berry-cream-tea.jpg" },
+            { "name": { "vi": "Thanh nhiệt Phượng Các", "en": "Phượng Các Cooling Herbal Drink" }, "price": 68000, "tag": "signature" },
+            { "name": { "vi": "Trà sữa sương sáo", "en": "Herbal Jelly Milk Tea" }, "price": 68000, "image": "/images/drinks/pc-iced-coffee-duo.jpg" },
+            { "name": { "vi": "Cà phê dừa xu xoa", "en": "Coconut Coffee & Seaweed Jelly" }, "price": 69000 }
+          ]
+        },
+        {
+          "id": "tra-trai-cay-tra-nong",
+          "name": { "vi": "Trà trái cây & Trà nóng", "en": "Fruit & Hot Teas" },
+          "image": "/images/drinks/pc-berry-cream-tea.jpg",
+          "items": [
+            { "name": { "vi": "Trà chanh sả chia", "en": "Lemongrass Lime Chia Tea" }, "price": 59000 },
+            { "name": { "vi": "Cacao (món nóng)", "en": "Hot Cacao" }, "price": 59000 },
+            { "name": { "vi": "Trà sen (món nóng)", "en": "Hot Lotus Tea" }, "price": 59000 },
+            { "name": { "vi": "Trà gừng mật ong (món nóng)", "en": "Hot Ginger Honey Tea" }, "price": 59000 },
+            { "name": { "vi": "Matcha (món nóng)", "en": "Hot Matcha" }, "price": 65000 },
+            { "name": { "vi": "Trà mãng cầu", "en": "Soursop Fruit Tea" }, "price": 68000 },
+            { "name": { "vi": "Trà đậu kem muối", "en": "Salted Cream Butterfly Pea Tea" }, "price": 68000 },
+            { "name": { "vi": "Trà sen xu xoa", "en": "Lotus Tea with Seaweed Jelly" }, "price": 69000 },
+            { "name": { "vi": "Trà đào cam sả", "en": "Peach Orange Lemongrass Tea" }, "price": 69000 },
+            { "name": { "vi": "Trà đào cam dâu", "en": "Peach Orange Strawberry Tea" }, "price": 69000, "image": "/images/drinks/pc-berry-cream-tea.jpg" },
+            { "name": { "vi": "Trà vải hoa hồng", "en": "Lychee Rose Tea" }, "price": 69000 },
+            { "name": { "vi": "Trà Olong thảo mộc (trà bình)", "en": "Herbal Oolong Tea (Pot)" }, "price": 139000 }
+          ]
+        },
+        {
+          "id": "trai-cay-nang-luong",
+          "name": { "vi": "Nước ép, sữa chua & sinh tố", "en": "Juices, Yogurt & Smoothies" },
+          "image": "/images/drinks/pc-strawberry-smoothie.jpg",
+          "items": [
+            { "name": { "vi": "Ép cam", "en": "Fresh Orange Juice" }, "price": 65000, "image": "/images/drinks/pc-latte-fruit-juice.jpg" },
+            { "name": { "vi": "Ép chanh dây", "en": "Fresh Passionfruit Juice" }, "price": 65000 },
+            { "name": { "vi": "Chanh tuyết", "en": "Lime Ice Slush" }, "price": 65000 },
+            { "name": { "vi": "Sữa chua (dâu / chanh dây / thốt nốt dừa)", "en": "Yogurt (Strawberry / Passionfruit / Palm Seed Coconut)" }, "price": 65000 },
+            { "name": { "vi": "Sinh tố dâu", "en": "Strawberry Smoothie" }, "price": 69000, "image": "/images/drinks/pc-strawberry-smoothie.jpg" },
+            { "name": { "vi": "Sinh tố mãng cầu", "en": "Soursop Smoothie" }, "price": 69000 },
+            { "name": { "vi": "Sinh tố xoài chanh dây", "en": "Mango Passionfruit Smoothie" }, "price": 69000 }
+          ]
+        },
+        {
+          "id": "da-xay",
+          "name": { "vi": "Matcha, cacao & đá xay", "en": "Iced Lattes & Blended" },
+          "image": "/images/drinks/pc-matcha-choco-blended.jpg",
+          "items": [
+            { "name": { "vi": "Matcha latte (đá viên)", "en": "Iced Matcha Latte" }, "price": 65000 },
+            { "name": { "vi": "Cacao latte (đá viên)", "en": "Iced Cacao Latte" }, "price": 65000 },
+            { "name": { "vi": "Matcha kem muối (đá viên)", "en": "Iced Salted Cream Matcha" }, "price": 68000 },
+            { "name": { "vi": "Cacao kem muối (đá viên)", "en": "Iced Salted Cream Cacao" }, "price": 68000 },
+            { "name": { "vi": "Cà phê dừa đá xay", "en": "Blended Coconut Coffee" }, "price": 69000 },
+            { "name": { "vi": "Cà phê caramel đá xay", "en": "Blended Caramel Coffee" }, "price": 69000 },
+            { "name": { "vi": "Matcha đá xay", "en": "Blended Matcha" }, "price": 69000, "image": "/images/drinks/pc-matcha-choco-blended.jpg" },
+            { "name": { "vi": "Cookie đá xay", "en": "Blended Cookies & Cream" }, "price": 69000 },
+            { "name": { "vi": "Chocolate đá xay", "en": "Blended Chocolate" }, "price": 69000 }
+          ]
+        },
+        {
+          "id": "banh-va-mon-nhe",
+          "name": { "vi": "Bánh nướng & món ăn nhẹ", "en": "Pastries & Light Bites" },
+          "image": "/images/food54/pc-croissant.jpg",
+          "items": [
+            { "name": { "vi": "Salad dầu giấm", "en": "Vinaigrette Garden Salad" }, "price": 26000 },
+            { "name": { "vi": "Pita thịt nướng", "en": "Grilled Meat Pita" }, "price": 39000 },
+            { "name": { "vi": "Sừng trâu (sôcôla / trứng muối)", "en": "Croissant (Chocolate / Salted Egg)" }, "price": 39000, "image": "/images/food54/pc-croissant.jpg" },
+            { "name": { "vi": "Bông lan trứng muối", "en": "Salted Egg Sponge Cake" }, "price": 39000 },
+            { "name": { "vi": "Salad cá ngừ", "en": "Tuna Salad" }, "price": 40000, "image": "/images/dishes/px-salad-ca-ngu.jpg" },
+            { "name": { "vi": "Khoai tây múi cau", "en": "Potato Wedges" }, "price": 52000 },
+            { "name": { "vi": "Bánh kép Santa", "en": "Santa Gua Bao Sandwich" }, "price": 69000 },
+            { "name": { "vi": "Chả giò (S: 3 cuốn / M: 6 cuốn)", "en": "Crispy Spring Rolls (3 pcs / 6 pcs)" }, "price": 75000 }
+          ]
+        },
+        {
+          "id": "food-54",
+          "name": { "vi": "Bếp FOOD '54 — Cơm, món nước & bít tết", "en": "FOOD '54 Kitchen — Rice, Noodles & Steak" },
+          "image": "/images/food54/pc-bun-rieu.jpg",
+          "items": [
+            { "name": { "vi": "Cơm cốt lết", "en": "Grilled Pork Chop Rice" }, "price": 59000 },
+            { "name": { "vi": "Cơm bò hầm Bashi", "en": "Bashi Braised Beef Rice" }, "price": 59000, "image": "/images/dishes/px-com-bo-ham-bashi.jpg" },
+            { "name": { "vi": "Cơm gà phủ xốt", "en": "Glazed Chicken Rice" }, "price": 59000 },
+            { "name": { "vi": "Xíu mại chảo", "en": "Skillet Pork Meatballs" }, "price": 59000 },
+            { "name": { "vi": "Bún riêu tôm nổi", "en": "Crab & Shrimp Paste Noodle Soup (Bún riêu)" }, "price": 65000, "image": "/images/food54/pc-bun-rieu.jpg" },
+            { "name": { "vi": "Bún mọc sườn", "en": "Pork Rib & Meatball Vermicelli Soup" }, "price": 69000 },
+            { "name": { "vi": "Mì Ý bò bằm", "en": "Beef Bolognese Spaghetti" }, "price": 69000, "image": "/images/dishes/px-mi-y-bo-bam.jpg" },
+            { "name": { "vi": "Cơm chiên cá hồi", "en": "Salmon Fried Rice" }, "price": 69000, "image": "/images/dishes/px-com-xeo-ca-hoi.jpg" },
+            { "name": { "vi": "Cơm chiên cá hồi trứng xoáy", "en": "Tornado-Egg Salmon Fried Rice" }, "price": 79000 },
+            { "name": { "vi": "Bò kho '54 bánh mì", "en": "FOOD '54 Beef Stew with Baguette" }, "price": 79000, "image": "/images/food54/pc-breakfast-eggs.jpg" },
+            { "name": { "vi": "Cơm bò kho", "en": "Vietnamese Beef Stew with Rice" }, "price": 79000 },
+            { "name": { "vi": "Bít tết chảo", "en": "Vietnamese Skillet Beefsteak" }, "price": 85000 },
+            { "name": { "vi": "Mì bò thố nóng chua cay", "en": "Hot & Sour Beef Noodle Claypot" }, "price": 85000 },
+            { "name": { "vi": "Miến trộn bò trứng", "en": "Mixed Glass Noodles with Beef & Egg" }, "price": 99000 },
+            { "name": { "vi": "Miến trộn gà hải sản", "en": "Mixed Glass Noodles with Chicken & Seafood" }, "price": 105000, "image": "/images/dishes/px-mien-xeo-ga-hai-san.jpg" },
+            { "name": { "vi": "Bò bít tết đặc biệt (150g / 200g)", "en": "Topblade Beefsteak (150g / 200g)" }, "price": 129000 },
+            { "name": { "vi": "Bò Wagyu Premium (150g / 200g)", "en": "Premium Wagyu Steak (150g / 200g)" }, "price": 249000 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "papaxot_garden",
+      "name": {
+        "vi": "Papaxốt Garden",
+        "en": "Papaxốt Garden"
+      },
+      "tagline": {
+        "vi": "Cơm xèo, mì chảo nóng & lẩu thố (09:00 – 21:30)",
+        "en": "Sizzling rice, hot cast-iron skillets & mini hotpots (09:00 – 21:30)"
+      },
+      "posters": [
+        {
+          "id": "poster-banner",
+          "title": { "vi": "Xốt của Papa là ngon nhất", "en": "Papa's Signature Sizzling Skillets" },
+          "image": "/images/posters/papaxot-banner-hero.jpg"
+        },
+        {
+          "id": "poster-lau-tho",
+          "title": { "vi": "Lẩu thố nóng LT1–LT4", "en": "Single Hotpots LT1–LT4" },
+          "image": "/images/posters/papaxot-poster-lau-tho.jpg"
+        },
+        {
+          "id": "poster-bo-nuong-chao",
+          "title": { "vi": "Bò nướng chảo & Bò Wagyu", "en": "Cast-Iron Steak & Wagyu" },
+          "image": "/images/posters/papaxot-poster-bo-nuong-chao.jpg"
+        },
+        {
+          "id": "poster-mi-xot-xeo",
+          "title": { "vi": "Mì xốt xèo & Miến xèo MX1–MX6", "en": "Sizzling Noodles & Glass Noodles" },
+          "image": "/images/posters/papaxot-poster-mi-xot-xeo.jpg"
+        },
+        {
+          "id": "poster-com-mi-ham",
+          "title": { "vi": "Cơm mì xốt hầm & Mì cua hoàng kim", "en": "Braised Dishes & Crab Spaghetti" },
+          "image": "/images/posters/papaxot-poster-com-mi-ham.jpg"
+        },
+        {
+          "id": "poster-ga-zon",
+          "title": { "vi": "Gà zòn chấm xốt GZ6–GZ7", "en": "Crispy Chicken & Dipping Sauces" },
+          "image": "/images/posters/papaxot-poster-ga-zon.jpg"
+        },
+        {
+          "id": "poster-combo-bo",
+          "title": { "vi": "Combo Bò nướng chảo C7–C9", "en": "Cast-Iron Beef Combos C7–C9" },
+          "image": "/images/posters/papaxot-poster-combo-bo.jpg"
+        },
+        {
+          "id": "poster-combo-xeo",
+          "title": { "vi": "Combo Xèo xốt nướng N1–N3", "en": "Sizzling Plate Combos N1–N3" },
+          "image": "/images/posters/papaxot-poster-combo-xeo.jpg"
+        },
+        {
+          "id": "poster-beverages",
+          "title": { "vi": "Món nước & Kem Ý Papaxốt", "en": "Papaxốt Beverages & Gelato" },
+          "image": "/images/posters/papaxot-poster-beverages.jpg"
+        }
+      ],
+      "categories": [
+        {
+          "id": "sizzlin-plates",
+          "name": { "vi": "Cơm xèo, mì xèo & ramen", "en": "Papa's Sizzlin Plates" },
+          "image": "/images/dishes/px-com-xeo-bo-dac-biet.jpg",
+          "items": [
+            { "name": { "vi": "Cơm xèo gà nướng", "en": "Sizzling Grilled Chicken Rice" }, "price": 59000, "image": "/images/dishes/px-com-xeo-ga-phi-le.jpg" },
+            { "name": { "vi": "Mì dẹt gà nướng", "en": "Sizzling Grilled Chicken Flat Noodles" }, "price": 59000, "image": "/images/dishes/px-mi-det-ga-nuong.jpg" },
+            { "name": { "vi": "Cơm xèo gà phi lê", "en": "Sizzling Chicken Fillet Rice" }, "price": 69000, "image": "/images/dishes/px-com-xeo-ga-phi-le.jpg" },
+            { "name": { "vi": "Cơm xèo heo nướng", "en": "Sizzling Grilled Pork Rice" }, "price": 72000, "image": "/images/dishes/px-com-xeo-heo-nuong.jpg" },
+            { "name": { "vi": "Mì dẹt heo nướng", "en": "Sizzling Grilled Pork Flat Noodles" }, "price": 72000 },
+            { "name": { "vi": "Mì dẹt heo lát", "en": "Sizzling Sliced Pork Flat Noodles" }, "price": 76000 },
+            { "name": { "vi": "Cơm bò hầm Bashi", "en": "Bashi Braised Beef Rice" }, "price": 75000, "image": "/images/dishes/px-com-bo-ham-bashi.jpg" },
+            { "name": { "vi": "Ramen bò hầm Bashi", "en": "Bashi Braised Beef Ramen" }, "price": 82000 },
+            { "name": { "vi": "Cơm xèo bò", "en": "Sizzling Beef Rice" }, "price": 82000, "image": "/images/dishes/px-com-xeo-bo-nuong.jpg" },
+            { "name": { "vi": "Cơm xèo bò nướng", "en": "Sizzling Grilled Beef Rice" }, "price": 85000, "image": "/images/dishes/px-com-xeo-bo-nuong.jpg" },
+            { "name": { "vi": "Cơm gà xèo trứng muối", "en": "Salted Egg Sizzling Chicken Rice" }, "price": 85000, "image": "/images/dishes/px-com-ga-trung-muoi.jpg" },
+            { "name": { "vi": "Cơm xèo bò đặc biệt (phô mai & trứng)", "en": "Special Sizzling Beef Rice (Cheese & Egg)" }, "price": 99000, "tag": "best_seller", "image": "/images/dishes/px-com-xeo-bo-dac-biet.jpg" },
+            { "name": { "vi": "Ramen bò nướng", "en": "Sizzling Grilled Beef Ramen" }, "price": 99000, "tag": "best_seller", "image": "/images/dishes/px-ramen-bo-nuong.jpg" },
+            { "name": { "vi": "Mì cua hoàng kim", "en": "Golden Crab Roe Spaghetti" }, "price": 119000 },
+            { "name": { "vi": "Cơm xèo cá hồi", "en": "Sizzling Salmon Rice" }, "price": 125000, "image": "/images/dishes/px-com-xeo-ca-hoi.jpg" },
+            { "name": { "vi": "Miến xèo rau củ (Chay)", "en": "Vegetarian Sizzling Glass Noodles" }, "price": 68000, "image": "/images/dishes/px-mien-xeo-rau-cu.jpg" },
+            { "name": { "vi": "Miến xèo gà phi lê", "en": "Sizzling Chicken Glass Noodles" }, "price": 79000 },
+            { "name": { "vi": "Miến xèo bò", "en": "Sizzling Beef Glass Noodles" }, "price": 99000, "image": "/images/dishes/px-mien-xeo-bo.jpg" },
+            { "name": { "vi": "Miến xèo gà hải sản", "en": "Sizzling Chicken & Seafood Glass Noodles" }, "price": 109000, "tag": "best_seller", "image": "/images/dishes/px-mien-xeo-ga-hai-san.jpg" },
+            { "name": { "vi": "Xốt thêm (Xốt tỏi / Tiêu ớt / Tiêu hồng / Teriyaki)", "en": "Extra Sauce (Garlic / Chili Pepper / Pink Pepper / Teriyaki)" }, "price": 6000 }
+          ]
+        },
+        {
+          "id": "bo-nuong-chao",
+          "name": { "vi": "Bò nướng chảo, bít tết & gà zòn", "en": "Cast-Iron Beef, Steak & Crispy Chicken" },
+          "image": "/images/posters/papaxot-studio-ga-zon.jpg",
+          "items": [
+            { "name": { "vi": "Pita thịt nướng", "en": "Grilled Meat Pita" }, "price": 39000 },
+            { "name": { "vi": "Đùi gà / Cánh gà phủ xốt", "en": "Glazed Chicken Drumstick / Wing" }, "price": 39000 },
+            { "name": { "vi": "Xíu mại chảo (cơm / bánh mì ổ)", "en": "Skillet Meatballs (Rice / Baguette)" }, "price": 59000 },
+            { "name": { "vi": "Mì Ý bò bằm", "en": "Beef Bolognese Spaghetti" }, "price": 59000, "image": "/images/dishes/px-mi-y-bo-bam.jpg" },
+            { "name": { "vi": "Cơm gà zòn", "en": "Crispy Chicken Rice" }, "price": 69000 },
+            { "name": { "vi": "Gà zòn chấm xốt (GZ6 — 9 viên)", "en": "Crispy Chicken Bites (9 pcs + Dip)" }, "price": 79000, "image": "/images/posters/papaxot-poster-ga-zon.jpg" },
+            { "name": { "vi": "Gà zòn phủ xốt S (3 miếng)", "en": "Glazed Crispy Chicken S (3 pcs)" }, "price": 85000, "image": "/images/posters/papaxot-studio-ga-zon.jpg" },
+            { "name": { "vi": "Bò kho (kèm bánh mì ổ)", "en": "Beef Stew with Baguette" }, "price": 95000 },
+            { "name": { "vi": "Bò lắc xốt tiêu (kèm cơm / bánh mì)", "en": "Shaken Pepper Beef Skillet" }, "price": 105000, "image": "/images/dishes/px-bo-lac-xot-tieu.jpg" },
+            { "name": { "vi": "Bít tết chảo (kèm bánh mì ổ)", "en": "Skillet Steak + Baguette" }, "price": 105000 },
+            { "name": { "vi": "Bò chảo Đăk Bla", "en": "Dak Bla Skillet Beef" }, "price": 105000 },
+            { "name": { "vi": "Bò chảo Đăk Bla (+ bánh mì ổ)", "en": "Dak Bla Skillet Beef + Baguette" }, "price": 109000 },
+            { "name": { "vi": "Gà zòn chấm xốt (GZ7 — 5 miếng)", "en": "Crispy Chicken (5 pcs + Dip)" }, "price": 109000 },
+            { "name": { "vi": "Gà zòn phủ xốt M (5 miếng)", "en": "Glazed Crispy Chicken M (5 pcs)" }, "price": 119000, "image": "/images/dishes/px-ga-zon-phu-xot.jpg" },
+            { "name": { "vi": "Bò Wagyu thượng hạng (150g, ăn kèm xốt nâu)", "en": "Premium Wagyu 150g with Brown Sauce" }, "price": 249000, "image": "/images/posters/papaxot-poster-bo-nuong-chao.jpg" }
+          ]
+        },
+        {
+          "id": "lau-tho-va-mon-nuoc",
+          "name": { "vi": "Lẩu thố nóng & món nước", "en": "Mini Hotpots & Noodle Soups" },
+          "image": "/images/posters/papaxot-poster-lau-tho.jpg",
+          "items": [
+            { "name": { "vi": "Bún mọc sườn", "en": "Pork Rib & Meatball Vermicelli Soup" }, "price": 69000 },
+            { "name": { "vi": "Bún riêu tôm nổi", "en": "Crab & Shrimp Paste Noodle Soup" }, "price": 69000 },
+            { "name": { "vi": "Mì bò thố nóng chua cay (trứng lòng đào)", "en": "Hot & Sour Beef Claypot Noodles (Soft-Boiled Egg)" }, "price": 89000 },
+            { "name": { "vi": "Lẩu bò Tomyum (LT4)", "en": "Tomyum Beef Mini Hotpot" }, "price": 89000, "image": "/images/posters/papaxot-poster-lau-tho.jpg" },
+            { "name": { "vi": "Lẩu bò chua cay (LT3)", "en": "Hot & Sour Beef Mini Hotpot" }, "price": 89000 },
+            { "name": { "vi": "Lẩu hải sản Tomyum (LT1)", "en": "Tomyum Seafood Mini Hotpot" }, "price": 99000 },
+            { "name": { "vi": "Lẩu hải sản chua cay (LT2)", "en": "Hot & Sour Seafood Mini Hotpot" }, "price": 99000 }
+          ]
+        },
+        {
+          "id": "mon-them",
+          "name": { "vi": "Món thêm & bánh nướng", "en": "Sides, Add-ons & Pastries" },
+          "image": "/images/dishes/px-salad-ca-ngu.jpg",
+          "items": [
+            { "name": { "vi": "Cơm trắng / Bánh mì ổ", "en": "Steamed Rice / Baguette" }, "price": 10000 },
+            { "name": { "vi": "Cơm tỏi", "en": "Garlic Rice" }, "price": 12000 },
+            { "name": { "vi": "Xốt chấm thêm (50g: Xốt Papa / Xốt kem hành)", "en": "Dipping Sauce 50g (Papa / Sour Cream Onion)" }, "price": 20000 },
+            { "name": { "vi": "Pita chấm xốt", "en": "Dipping Pita Bread" }, "price": 22000 },
+            { "name": { "vi": "Salad dầu giấm (MT11)", "en": "Vinaigrette Salad" }, "price": 26000 },
+            { "name": { "vi": "Bông lan trứng muối", "en": "Salted Egg Sponge Cake" }, "price": 29000 },
+            { "name": { "vi": "Khoai tây chiên phủ phô mai", "en": "Cheese Fries" }, "price": 32000 },
+            { "name": { "vi": "Set Trứng (Trứng ốp la + Canh rong biển + Phô mai)", "en": "Egg Add-on Set (Fried Egg + Seaweed Soup + Cheese)" }, "price": 32000 },
+            { "name": { "vi": "Set Salad (Salad dầu giấm + Canh rong biển + Thanh nhiệt bí đao M)", "en": "Salad Add-on Set (Salad + Seaweed Soup + Winter Melon Drink)" }, "price": 39000 },
+            { "name": { "vi": "Salad cá ngừ", "en": "Tuna Salad" }, "price": 39000, "image": "/images/dishes/px-salad-ca-ngu.jpg" },
+            { "name": { "vi": "Croissant (Sôcôla / Trứng muối)", "en": "Croissant (Chocolate / Salted Egg)" }, "price": 39000 },
+            { "name": { "vi": "Khoai tây múi cau", "en": "Potato Wedges" }, "price": 49000 }
+          ]
+        },
+        {
+          "id": "do-uong-papaxot",
+          "name": { "vi": "Đồ uống phục vụ tại khu Papaxốt", "en": "Beverages & Gelato at Papaxốt" },
+          "image": "/images/posters/papaxot-poster-beverages.jpg",
+          "items": [
+            { "name": { "vi": "Pepsi / 7 Up / Nước suối (TU2, TU9, TU11)", "en": "Pepsi / 7 Up / Bottled Water" }, "price": 19000 },
+            { "name": { "vi": "Kem Ý Mingo (Vani Chip / Dừa / Matcha / Chocolate — TU10)", "en": "Mingo Gelato (Vanilla Chip / Coconut / Matcha / Chocolate)" }, "price": 22000 },
+            { "name": { "vi": "Thanh nhiệt bí đao / Trà chanh hạt chia (TU1, TU8)", "en": "Winter Melon Cooling Tea / Chia Lime Tea" }, "price": 32000 },
+            { "name": { "vi": "Trà chanh dây nha đam / Trà tắc xí muội (TU4, TU6)", "en": "Passionfruit Aloe Tea / Calamansi Plum Tea" }, "price": 35000 },
+            { "name": { "vi": "Soda ổi (TU5)", "en": "Pink Guava Soda" }, "price": 39000 },
+            { "name": { "vi": "Trà thơm nha đam / Soda việt quất (TU3, TU7)", "en": "Pineapple Aloe Tea / Blueberry Soda" }, "price": 45000 },
+            { "name": { "vi": "Americano / Sữa tươi khoai môn / Trà nóng", "en": "Americano / Fresh Taro Milk / Hot Tea" }, "price": 59000 },
+            { "name": { "vi": "Ép cam / Sữa chua thốt nốt dừa", "en": "Fresh Orange Juice / Palm Seed Yogurt" }, "price": 65000 },
+            { "name": { "vi": "Cappuccino / Trà sữa sương sáo / Khoai môn", "en": "Cappuccino / Herbal Jelly or Taro Milk Tea" }, "price": 68000 },
+            { "name": { "vi": "Thanh nhiệt Phượng Các / Trà trái cây đặc trưng", "en": "Phượng Các Herbal Drink / Signature Fruit Teas" }, "price": 69000 },
+            { "name": { "vi": "Lục trà Shan Tuyết cổ thụ / Trà Olong thảo mộc (trà bình)", "en": "Ancient Shan Tuyet Green Tea / Herbal Oolong (Pot)" }, "price": 139000 }
+          ]
+        },
+        {
+          "id": "combos",
+          "name": { "vi": "Combo chảo nóng & ưu đãi chính thức", "en": "Official Hot-Skillet Combos & Promos" },
+          "note": {
+            "vi": "Giá niêm yết trực tiếp trên poster chính thức của Papaxốt Garden (C7–C9, N1–N3)",
+            "en": "Prices verified directly from official Papaxốt Garden posters (C7–C9, N1–N3)"
+          },
+          "image": "/images/posters/papaxot-poster-combo-bo.jpg",
+          "items": [
+            {
+              "name": { "vi": "Papa's Day (thứ Ba hằng tuần — 5 món đồng giá theo kênh @papaxot_official)", "en": "Papa's Day (Tuesdays — 5 select sizzling plates)" },
+              "price": 69000,
+              "tag": "promo"
+            },
+            {
+              "name": { "vi": "Combo N1 (1 khách): Cơm xèo gà nướng + Canh rong biển + Thanh nhiệt bí đao M", "en": "Combo N1 (For 1): Grilled Chicken Sizzling Rice + Seaweed Soup + Winter Melon Drink" },
+              "price": 99000,
+              "image": "/images/posters/papaxot-poster-combo-xeo.jpg"
+            },
+            {
+              "name": { "vi": "Combo Mì Ý Phô Mai (Mì Ý phô mai + Canh rong biển + Nước + Gà zòn phủ xốt)", "en": "Cheese Spaghetti Combo (Spaghetti + Seaweed Soup + Drink + Crispy Chicken)" },
+              "price": 100000,
+              "tag": "promo"
+            },
+            {
+              "name": { "vi": "Combo N2 (1 khách): Cơm xèo heo nướng + Gà zòn 4 viên + Salad dầu giấm", "en": "Combo N2 (For 1): Grilled Pork Sizzling Rice + 4pc Crispy Chicken + Salad" },
+              "price": 129000
+            },
+            {
+              "name": { "vi": "Combo C8 (1 khách): Bò chảo Đăk Bla + Bánh mì + Trà chanh hạt chia M", "en": "Combo C8 (For 1): Dak Bla Skillet Beef + Baguette + Chia Lime Tea" },
+              "price": 129000,
+              "image": "/images/posters/papaxot-poster-combo-bo.jpg"
+            },
+            {
+              "name": { "vi": "Combo C7 (1 khách): Bít tết chảo + Bánh mì + Salad dầu giấm + Trà chanh hạt chia M", "en": "Combo C7 (For 1): Skillet Steak + Baguette + Salad + Chia Lime Tea" },
+              "price": 149000
+            },
+            {
+              "name": { "vi": "Combo C9 (2 khách): Bò chảo Đăk Bla + Cơm bò hầm Bashi + Bánh mì + Gà zòn 4 viên + 2 Nước", "en": "Combo C9 (For 2): Dak Bla Beef + Bashi Beef Rice + Baguette + 4pc Chicken + 2 Drinks" },
+              "price": 249000
+            },
+            {
+              "name": { "vi": "Combo N3 (2 khách): Bít tết chảo + Bánh mì + Mì bò trứng + Cơm xèo heo nướng + 2 Nước", "en": "Combo N3 (For 2): Skillet Steak + Baguette + Beef Egg Noodles + Pork Rice + 2 Drinks" },
+              "price": 279000
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
