@@ -220,7 +220,7 @@ export function VisitSection({
                 href={venue.complex.directions.googleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-tactile btn-primary-deep btn-arrow min-h-[44px]"
+                className="btn-tactile btn-primary-deep btn-arrow min-h-[48px]"
               >
                 <NavigationIcon size={18} />
                 <span>{copy.visit.googleMapsBtn}</span>
@@ -231,7 +231,7 @@ export function VisitSection({
                 href={venue.complex.directions.appleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-tactile btn-secondary-deep min-h-[44px]"
+                className="btn-tactile btn-secondary-deep min-h-[48px]"
               >
                 <MapPinIcon size={18} />
                 <span>{copy.visit.appleMapsBtn}</span>
@@ -241,7 +241,7 @@ export function VisitSection({
                 type="button"
                 onClick={handleCopyAddress}
                 aria-pressed={copied}
-                className="btn-tactile btn-secondary-deep min-h-[44px]"
+                className="btn-tactile btn-secondary-deep min-h-[48px]"
               >
                 <span className="copy-swap-stack grid items-center">
                   <span
@@ -331,12 +331,12 @@ export function VisitSection({
                   <span>{copy.visit.phoneHeading}</span>
                 </h3>
 
-                <ul className="mt-2 divide-y divide-[var(--border-deep-hairline)]">
+                <ul className="mt-2 space-y-2">
                   {phoneRows.map((row) => (
                     <li key={row.tel}>
                       <a
                         href={`tel:${row.tel}`}
-                        className="group flex min-h-[44px] items-center justify-between gap-3 py-1.5 text-sm text-[var(--ink-on-deep)] hover:text-[var(--accent-luminous)] transition-colors duration-150"
+                        className="group flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--border-deep-hairline)] text-sm text-[var(--ink-on-deep)] hover:text-[var(--accent-luminous)] transition-colors duration-150"
                       >
                         <span className="text-[var(--ink-on-deep-muted)] group-hover:text-[var(--ink-on-deep)] transition-colors duration-150">
                           {row.label}
@@ -366,14 +366,14 @@ export function VisitSection({
                   <span>{copy.visit.ratingLabel}</span>
                 </span>
 
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
                   {ratingEntries.map((entry) => (
                     <a
                       key={entry.brandName}
                       href={entry.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[44px] items-center gap-1.5 text-[var(--ink-on-deep)] hover:text-[var(--accent-luminous)] transition-colors duration-150 tabular"
+                      className="inline-flex min-h-[48px] items-center gap-1.5 text-[var(--ink-on-deep)] hover:text-[var(--accent-luminous)] transition-colors duration-150 tabular"
                     >
                       <span>{entry.brandName}</span>
                       <span className="font-semibold text-[var(--accent-luminous)]">
