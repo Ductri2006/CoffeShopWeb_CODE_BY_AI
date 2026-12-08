@@ -23,6 +23,8 @@ import type {
   MenuItem,
 } from '../types/data.ts';
 import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
   CloseIcon,
   CoffeeIcon,
   FlameIcon,
@@ -116,7 +118,12 @@ export function MenuSection({
   const [instantTabSwap, setInstantTabSwap] = useState(false);
   const [query, setQuery] = useState('');
   const [quickFilter, setQuickFilter] = useState<QuickFilterId>('all');
+  const [searchBothBrands, setSearchBothBrands] = useState(false);
   const [activeCategoryId, setActiveCategoryId] = useState<string>('');
+  const [railScrollState, setRailScrollState] = useState({
+    canScrollLeft: false,
+    canScrollRight: false,
+  });
   const [highlightedItemKey, setHighlightedItemKey] = useState<string | null>(
     null,
   );
@@ -132,6 +139,7 @@ export function MenuSection({
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const tabButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const categoryRailRef = useRef<HTMLDivElement | null>(null);
   const itemRowRefs = useRef<Map<string, HTMLElement>>(new Map());
   const categorySectionRefs = useRef<Map<string, HTMLElement>>(new Map());
 
@@ -196,11 +204,14 @@ export function MenuSection({
 
   const allFlattenedItems = useMemo(() => flattenMenuItems(menu), [menu]);
 
+  const hasTextQuery = query.trim().length > 0;
   const isFiltering =
-    activeTab !== 'posters' &&
-    (query.trim().length > 0 || quickFilter !== 'all');
+    activeTab !== 'posters' && (hasTextQuery || quickFilter !== 'all');
+  const activeBrandKey: BrandKey =
+    activeTab === 'papaxot_garden' ? 'papaxot_garden' : 'phuong_cac';
+  const showCrossBrandScope = hasTextQuery || searchBothBrands;
 
-  const filteredItems = useMemo(() => {
+  const allMatchingItems = useMemo(() => {
     if (!isFiltering) return [];
     const base = searchMenuItems(allFlattenedItems, query, 'all');
     switch (quickFilter) {
@@ -216,10 +227,59 @@ export function MenuSection({
     }
   }, [allFlattenedItems, isFiltering, query, quickFilter]);
 
+  const filteredItems = useMemo(() => {
+    if (!isFiltering) return [];
+    if (showCrossBrandScope) return allMatchingItems;
+    return allMatchingItems.filter((entry) => entry.brandId === activeBrandKey);
+  }, [isFiltering, showCrossBrandScope, allMatchingItems, activeBrandKey]);
+
   const currentBrand =
     activeTab === 'papaxot_garden' ? papaxotBrand : phuongCacBrand;
+  const currentBrandItemCount =
+    activeBrandKey === 'papaxot_garden' ? pxCount : pcCount;
+  const currentBrandLabel =
+    activeBrandKey === 'papaxot_garden'
+      ? 'Papaxốt Garden'
+      : 'Phượng Các 1989';
+  const totalMenuCount = pcCount + pxCount;
   const currentCategories: readonly MenuCategory[] =
     currentBrand?.categories ?? [];
+
+  const updateRailScrollState = useCallback(() => {
+    const el = categoryRailRef.current;
+    if (!el) return;
+    const canScrollLeft = el.scrollLeft > 4;
+    const canScrollRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setRailScrollState((prev) =>
+      prev.canScrollLeft === canScrollLeft &&
+      prev.canScrollRight === canScrollRight
+        ? prev
+        : { canScrollLeft, canScrollRight },
+    );
+  }, []);
+
+  useEffect(() => {
+    const el = categoryRailRef.current;
+    if (!el || activeTab === 'posters' || isFiltering) return undefined;
+
+    updateRailScrollState();
+    const raf = requestAnimationFrame(updateRailScrollState);
+    el.addEventListener('scroll', updateRailScrollState, { passive: true });
+    window.addEventListener('resize', updateRailScrollState);
+
+    let resizeObserver: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(updateRailScrollState);
+      resizeObserver.observe(el);
+    }
+
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener('scroll', updateRailScrollState);
+      window.removeEventListener('resize', updateRailScrollState);
+      resizeObserver?.disconnect();
+    };
+  }, [activeTab, isFiltering, currentCategories, updateRailScrollState]);
 
   // Keep activeCategoryId synchronized when switching tabs
   useEffect(() => {
@@ -446,6 +506,19 @@ export function MenuSection({
   const handleResetFilters = () => {
     setQuery('');
     setQuickFilter('all');
+    setSearchBothBrands(false);
+  };
+
+  const scrollCategoryRail = (direction: 'left' | 'right') => {
+    const el = categoryRailRef.current;
+    if (!el) return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({
+      left: direction === 'right' ? 220 : -220,
+      behavior: reduced ? 'auto' : 'smooth',
+    });
   };
 
   const handleCategoryRailClick = (categoryId: string) => {
@@ -651,6 +724,7 @@ export function MenuSection({
                   onClick={() => {
                     setInstantTabSwap(false);
                     setActiveTab(tab.id);
+                    setSearchBothBrands(false);
                   }}
                   onKeyDown={(e) => handleTabKeyDown(e, index)}
                   className="btn-tactile min-h-[44px] w-full px-2 py-2 text-center text-xs sm:text-sm font-semibold text-[var(--ink-primary)] rounded-[2px] leading-tight"
@@ -753,7 +827,12 @@ export function MenuSection({
                   key={chip.id}
                   type="button"
                   aria-pressed={quickFilter === chip.id}
-                  onClick={() => setQuickFilter(chip.id)}
+                  onClick={() => {
+                    setQuickFilter(chip.id);
+                    if (chip.id === 'all' && !hasTextQuery) {
+                      setSearchBothBrands(false);
+                    }
+                  }}
                   className="btn-tactile btn-chip min-h-[44px] gap-2"
                 >
                   {chip.icon}
@@ -769,45 +848,139 @@ export function MenuSection({
       {activeTab !== 'posters' && !isFiltering && currentCategories.length > 0 ? (
         <div className="sticky top-14 md:top-16 z-30 mt-6 bg-[#F4F7F2]/95 border-y border-[var(--border-hairline)]">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div
-              style={{ touchAction: 'pan-x pan-y' }}
-              className="no-scrollbar flex items-center gap-2 overflow-x-auto py-2.5"
-            >
-              {currentCategories.map((cat) => (
+            <div className="relative flex items-center gap-2 py-2.5">
+              {railScrollState.canScrollLeft ? (
                 <button
-                  key={cat.id}
                   type="button"
-                  aria-pressed={activeCategoryId === cat.id}
-                  onClick={() => handleCategoryRailClick(cat.id)}
-                  className="btn-tactile btn-chip min-h-[44px] shrink-0"
+                  onClick={() => scrollCategoryRail('left')}
+                  aria-label={
+                    locale === 'vi'
+                      ? 'Cuộn trái xem nhóm món trước'
+                      : 'Scroll category list left'
+                  }
+                  className="btn-tactile btn-tactile-compact btn-secondary-light min-h-[44px] min-w-[44px] shrink-0 p-0"
                 >
-                  {pickLocale(cat.name, locale)}
+                  <ChevronLeftIcon size={18} />
                 </button>
-              ))}
+              ) : null}
+
+              <div className="relative min-w-0 flex-1">
+                <div
+                  ref={categoryRailRef}
+                  style={{ touchAction: 'pan-x pan-y' }}
+                  className="no-scrollbar flex items-center gap-2 overflow-x-auto"
+                >
+                  {currentCategories.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      aria-pressed={activeCategoryId === cat.id}
+                      onClick={() => handleCategoryRailClick(cat.id)}
+                      className="btn-tactile btn-chip min-h-[44px] shrink-0"
+                    >
+                      {pickLocale(cat.name, locale)}
+                    </button>
+                  ))}
+                </div>
+
+                {railScrollState.canScrollLeft ? (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-[#F4F7F2] via-[#F4F7F2]/85 to-transparent"
+                  />
+                ) : null}
+                {railScrollState.canScrollRight ? (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-0 w-9 bg-gradient-to-l from-[#F4F7F2] via-[#F4F7F2]/85 to-transparent"
+                  />
+                ) : null}
+              </div>
+
+              {railScrollState.canScrollRight ? (
+                <button
+                  type="button"
+                  onClick={() => scrollCategoryRail('right')}
+                  aria-label={
+                    locale === 'vi'
+                      ? 'Cuộn phải xem thêm nhóm món'
+                      : 'Scroll category list right'
+                  }
+                  className="btn-tactile btn-tactile-compact btn-secondary-light min-h-[44px] min-w-[44px] shrink-0 p-0"
+                >
+                  <ChevronRightIcon size={18} />
+                </button>
+              ) : null}
             </div>
           </div>
         </div>
       ) : null}
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        {/* Cross-brand search / quick-filter view */}
+        {/* Cross-brand search / scoped quick-filter view */}
         {isFiltering ? (
           <div className="pt-8">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-hairline)]">
-              <p
-                role="status"
-                aria-live="polite"
-                className="text-sm sm:text-base font-medium text-[var(--ink-primary)] tabular"
-              >
-                {filteredItems.length} {copy.menu.resultsCount}
-              </p>
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="btn-tactile btn-secondary-light min-h-[44px] text-sm"
-              >
-                {copy.menu.resetFilters}
-              </button>
+            <div className="flex flex-col gap-3 rounded-[3px] border border-[var(--border-control)] bg-[var(--bg-sage-soft)] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1">
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="text-sm sm:text-base font-semibold text-[var(--ink-primary)] tabular"
+                >
+                  {showCrossBrandScope
+                    ? locale === 'vi'
+                      ? `Đang hiện ${filteredItems.length} / ${totalMenuCount} món trên cả 2 bếp`
+                      : `Showing ${filteredItems.length} / ${totalMenuCount} items across both kitchens`
+                    : locale === 'vi'
+                      ? `Đang hiện ${filteredItems.length} / ${currentBrandItemCount} món tại ${currentBrandLabel}`
+                      : `Showing ${filteredItems.length} / ${currentBrandItemCount} items at ${currentBrandLabel}`}
+                </p>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-secondary)]">
+                  {quickFilter !== 'all' ? (
+                    <span className="inline-flex items-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] px-2 py-0.5 font-medium text-[var(--ink-primary)]">
+                      {locale === 'vi' ? 'Bộ lọc:' : 'Filter:'}{' '}
+                      {quickFilterOptions.find((f) => f.id === quickFilter)?.label}
+                    </span>
+                  ) : null}
+                  {hasTextQuery ? (
+                    <span className="inline-flex items-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] px-2 py-0.5 font-medium text-[var(--ink-primary)]">
+                      “{query.trim()}”
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {!hasTextQuery && quickFilter !== 'all' ? (
+                  <button
+                    type="button"
+                    aria-pressed={searchBothBrands}
+                    onClick={() => setSearchBothBrands((prev) => !prev)}
+                    className="btn-tactile btn-chip min-h-[44px] text-xs sm:text-sm tabular"
+                  >
+                    {searchBothBrands
+                      ? locale === 'vi'
+                        ? `Chỉ xem ${currentBrandLabel}`
+                        : `${currentBrandLabel} only`
+                      : locale === 'vi'
+                        ? `Xem cả 2 bếp (${allMatchingItems.length} / ${totalMenuCount})`
+                        : `Show both kitchens (${allMatchingItems.length} / ${totalMenuCount})`}
+                  </button>
+                ) : null}
+
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="btn-tactile btn-primary-light min-h-[44px] text-xs sm:text-sm tabular"
+                >
+                  <CloseIcon size={15} />
+                  <span>
+                    {locale === 'vi'
+                      ? `Xóa bộ lọc · Hiện đủ ${showCrossBrandScope ? totalMenuCount : currentBrandItemCount} món`
+                      : `Clear filter · Show all ${showCrossBrandScope ? totalMenuCount : currentBrandItemCount}`}
+                  </span>
+                </button>
+              </div>
             </div>
 
             {filteredItems.length === 0 ? (

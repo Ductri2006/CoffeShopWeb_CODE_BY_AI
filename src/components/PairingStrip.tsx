@@ -120,7 +120,13 @@ export function PairingStrip({
                 className="btn-tactile btn-chip min-h-[44px] flex-wrap sm:flex-nowrap"
               >
                 <span>{pillMeta.label}</span>
-                <span className="tabular text-xs opacity-80">
+                <span
+                  className={`tabular text-xs ${
+                    isSelected
+                      ? 'text-[var(--ink-on-deep-muted)]'
+                      : 'text-[var(--ink-secondary)]'
+                  }`}
+                >
                   {pairing.timeWindow}
                 </span>
                 {isActiveNow ? (

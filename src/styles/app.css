@@ -307,7 +307,7 @@ h1 {
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .btn-chip:hover:not(:disabled) {
+    .btn-chip:hover:not(:disabled):not([aria-pressed="true"]):not([aria-selected="true"]):not([data-active="true"]) {
       background-color: var(--bg-sage-soft);
       border-color: var(--border-control);
     }
@@ -316,9 +316,20 @@ h1 {
   .btn-chip[aria-pressed="true"],
   .btn-chip[aria-selected="true"],
   .btn-chip[data-active="true"] {
-    background-color: var(--ink-primary);
+    background-color: var(--surface-deep);
     color: var(--ink-on-deep);
-    border-color: var(--ink-primary);
+    border-color: var(--surface-deep);
+    font-weight: 600;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-chip[aria-pressed="true"]:hover:not(:disabled),
+    .btn-chip[aria-selected="true"]:hover:not(:disabled),
+    .btn-chip[data-active="true"]:hover:not(:disabled) {
+      background-color: var(--surface-deep-raised);
+      color: var(--ink-on-deep);
+      border-color: var(--surface-deep-raised);
+    }
   }
 
   /* Arrow nudge inside directional buttons */

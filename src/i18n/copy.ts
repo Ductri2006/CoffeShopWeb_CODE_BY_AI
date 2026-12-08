@@ -13,7 +13,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     },
     hero: {
       eyebrow: 'Sân vườn từ 1989 · 213A Nam Kỳ Khởi Nghĩa',
-      headline: 'Cà phê sân vườn và bếp chảo nóng trong cùng một khoảng sân',
+      headline: 'Cà phê sân vườn, bếp chảo nóng chung bàn',
       lead: 'Qua cổng 213A Nam Kỳ Khởi Nghĩa là sân cây xanh, hồ cá Koi và phòng máy lạnh. Khách ngồi tại một bàn có thể gọi chung đồ uống Phượng Các, món bếp FOOD \'54 và cơm xèo, bò chảo Papaxốt Garden.',
       primaryCta: 'Xem thực đơn',
       secondaryCta: 'Chỉ đường Google Maps',
@@ -145,7 +145,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     },
     hero: {
       eyebrow: 'Garden courtyard since 1989 · 213A Nam Ky Khoi Nghia',
-      headline: 'Garden coffee and sizzling skillets around one shared courtyard',
+      headline: 'Garden coffee & sizzling skillets, one table',
       lead: 'Behind the 213A Nam Ky Khoi Nghia gate sits a shaded garden, a koi pond deck, and an air-conditioned room. Order Phượng Các drinks, FOOD \'54 plates, and Papaxốt Garden skillets together at any table.',
       primaryCta: 'View full menu',
       secondaryCta: 'Google Maps directions',
