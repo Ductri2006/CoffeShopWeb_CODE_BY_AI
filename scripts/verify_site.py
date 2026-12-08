@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import struct
 import sys
 import unicodedata
 from pathlib import Path
@@ -341,6 +342,134 @@ def check_dist_index_html(root: Path) -> list[str]:
     return errors
 
 
+def read_jpeg_dimensions(path: Path) -> tuple[int, int] | None:
+    """Reads (width, height) from JPEG SOF markers, returning None if invalid."""
+    data = path.read_bytes()
+    if len(data) < 4 or data[:2] != b"\xff\xd8":
+        return None
+
+    sof_markers = {
+        0xC0, 0xC1, 0xC2, 0xC3,
+        0xC5, 0xC6, 0xC7,
+        0xC9, 0xCA, 0xCB,
+        0xCD, 0xCE, 0xCF,
+    }
+    i = 2
+    n = len(data)
+    while i < n:
+        while i < n and data[i] != 0xFF:
+            i += 1
+        while i < n and data[i] == 0xFF:
+            i += 1
+        if i >= n:
+            break
+        marker = data[i]
+        i += 1
+        if marker in (0xD8, 0xD9, 0x01) or (0xD0 <= marker <= 0xD7):
+            continue
+        if marker == 0xDA:
+            break
+        if i + 2 > n:
+            break
+        seg_len = struct.unpack(">H", data[i : i + 2])[0]
+        if seg_len < 2 or i + seg_len > n:
+            break
+        if marker in sof_markers:
+            if i + 7 > n:
+                return None
+            height, width = struct.unpack(">HH", data[i + 3 : i + 7])
+            return width, height
+        i += seg_len
+
+    return None
+
+
+def check_dist_prerender_seo_crawl(root: Path) -> list[str]:
+    """Check 7: Verify dist/ prerendered HTML, SEO tags, crawl files, and 1200x630 og-share.jpg."""
+    errors: list[str] = []
+    dist_dir = root / "dist"
+    if not dist_dir.is_dir():
+        return ["dist/: directory missing (run npm run build first)"]
+
+    dist_index = dist_dir / "index.html"
+    if not dist_index.is_file():
+        errors.append("dist/index.html: file does not exist")
+    else:
+        html = dist_index.read_text(encoding="utf-8")
+
+        if re.search(r'<div\s+id=["\']root["\']\s*>\s*</div>', html, re.IGNORECASE):
+            errors.append("dist/index.html: #root is empty (prerender did not inject HTML)")
+        else:
+            root_match = re.search(
+                r'<div\b[^>]*id=["\']root["\'][^>]*>(.*)',
+                html,
+                re.IGNORECASE | re.DOTALL,
+            )
+            if not root_match:
+                errors.append('dist/index.html: missing <div id="root"> container')
+            else:
+                root_slice = root_match.group(1)
+                if not re.search(r"<h1\b", root_slice, re.IGNORECASE):
+                    errors.append("dist/index.html: missing prerendered <h1> inside #root")
+                if not re.search(r"<main\b", root_slice, re.IGNORECASE):
+                    errors.append("dist/index.html: missing prerendered <main> inside #root")
+
+        if not re.search(
+            r'<link\b[^>]*rel=["\']canonical["\']',
+            html,
+            re.IGNORECASE,
+        ):
+            errors.append('dist/index.html: missing <link rel="canonical">')
+
+        if not re.search(
+            r'<meta\b[^>]*property=["\']og:image["\']',
+            html,
+            re.IGNORECASE,
+        ):
+            errors.append('dist/index.html: missing <meta property="og:image">')
+
+        if not re.search(
+            r'<meta\b[^>]*name=["\']twitter:card["\']',
+            html,
+            re.IGNORECASE,
+        ):
+            errors.append('dist/index.html: missing <meta name="twitter:card">')
+
+        if not re.search(
+            r'<script\b[^>]*type=["\']application/ld\+json["\']',
+            html,
+            re.IGNORECASE,
+        ):
+            errors.append('dist/index.html: missing <script type="application/ld+json">')
+
+    for crawl_name in ("robots.txt", "sitemap.xml"):
+        crawl_path = dist_dir / crawl_name
+        if not crawl_path.is_file() or crawl_path.stat().st_size == 0:
+            errors.append(f"dist/{crawl_name}: missing or empty")
+
+    llms_path = dist_dir / "llms.txt"
+    if not llms_path.is_file() or llms_path.stat().st_size == 0:
+        errors.append("dist/llms.txt: missing or empty")
+    else:
+        llms_text = llms_path.read_text(encoding="utf-8-sig").lstrip()
+        if not llms_text:
+            errors.append("dist/llms.txt: file contains only whitespace")
+        elif llms_text.startswith("<") or llms_text.lower().startswith("<!doctype"):
+            errors.append("dist/llms.txt: appears to contain HTML instead of plain text")
+
+    og_path = dist_dir / "images" / "og-share.jpg"
+    if not og_path.is_file() or og_path.stat().st_size == 0:
+        errors.append("dist/images/og-share.jpg: missing or empty")
+    else:
+        dims = read_jpeg_dimensions(og_path)
+        if dims != (1200, 630):
+            errors.append(
+                f"dist/images/og-share.jpg: expected 1200x630 JPEG, got {dims!r}"
+            )
+
+    return errors
+
+
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
 
@@ -351,6 +480,7 @@ def main() -> int:
         ("4. Image assets in public/ & dist/", check_images_exist(root)),
         ("5. Forbidden source/master logos", check_forbidden_logos(root)),
         ("6. dist/index.html metadata & fonts", check_dist_index_html(root)),
+        ("7. dist/ prerender, SEO & crawl files", check_dist_prerender_seo_crawl(root)),
     ]
 
     total_failures = 0
@@ -367,7 +497,7 @@ def main() -> int:
         print(f"\nverify_site.py FAILED with {total_failures} issue(s).")
         return 1
 
-    print("\nverify_site.py PASSED all 6 checks.")
+    print(f"\nverify_site.py PASSED all {len(checks)} checks.")
     return 0
 
 

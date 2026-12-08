@@ -21,30 +21,18 @@ const menuData: MenuData = menuJson;
 
 const LOCALE_STORAGE_KEY = 'pc-locale';
 const CLOCK_REFRESH_MS = 60_000;
+// Deterministic HCMC noon baseline so SSR HTML and initial client hydration match bit-for-bit.
+const SSR_BASELINE_DATE = new Date('2026-06-15T05:00:00Z');
 
 const PAGE_TITLES: Record<Locale, string> = {
   vi: 'Phượng Các Cafe & Food × Papaxốt Garden — 213A Nam Kỳ Khởi Nghĩa',
   en: 'Phượng Các Cafe & Food × Papaxốt Garden — 213A Nam Ky Khoi Nghia',
 };
 
-function readInitialLocale(): Locale {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-      if (saved === 'vi' || saved === 'en') {
-        return saved;
-      }
-    }
-  } catch {
-    // Ignore storage access errors (e.g., restricted or private mode)
-  }
-  return 'vi';
-}
-
 export function App() {
-  const [locale, setLocale] = useState<Locale>(readInitialLocale);
+  const [locale, setLocale] = useState<Locale>('vi');
   const [status, setStatus] = useState<ComplexLiveStatus>(() =>
-    getComplexLiveStatus(venueData),
+    getComplexLiveStatus(venueData, SSR_BASELINE_DATE),
   );
   const [jumpTarget, setJumpTarget] = useState<MenuJumpTarget | null>(null);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -53,14 +41,29 @@ export function App() {
     setJumpTarget(null);
   }, []);
 
-  useEffect(() => {
-    document.documentElement.lang = locale;
-    document.title = PAGE_TITLES[locale];
+  const handleLocaleChange = useCallback((next: Locale) => {
+    setLocale(next);
     try {
-      window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
     } catch {
       // Ignore storage write errors
     }
+  }, []);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+      if (saved === 'en') {
+        setLocale('en');
+      }
+    } catch {
+      // Ignore storage access errors (e.g., restricted or private mode)
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = PAGE_TITLES[locale];
   }, [locale]);
 
   useEffect(() => {
@@ -80,7 +83,7 @@ export function App() {
       inert={isLightboxOpen || undefined}
       className="min-h-screen bg-[var(--bg-ground)] text-[var(--ink-primary)]"
     >
-      <Header locale={locale} onLocaleChange={setLocale} />
+      <Header locale={locale} onLocaleChange={handleLocaleChange} />
 
       <main id="main-content" tabIndex={-1} className="outline-none">
         <Hero locale={locale} status={status} />
@@ -91,6 +94,7 @@ export function App() {
           menu={menuData}
           onJumpToItem={setJumpTarget}
         />
+        <MobileActionBar locale={locale} />
         <MenuSection
           locale={locale}
           status={status}
@@ -103,7 +107,6 @@ export function App() {
       </main>
 
       <Footer locale={locale} venue={venueData} />
-      <MobileActionBar locale={locale} />
     </div>
   );
 }
