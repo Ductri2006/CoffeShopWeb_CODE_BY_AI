@@ -72,6 +72,13 @@ h1 {
   display: none;
 }
 
+/* Remove native search cancel icon so our accessible 44px clear button is sole control */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 /* ==========================================================================
    Editorial Motion System (CSS-first, purposeful, single-run)
    ========================================================================== */
