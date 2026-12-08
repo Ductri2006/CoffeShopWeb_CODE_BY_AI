@@ -142,12 +142,20 @@ export function PosterLightbox({
     document.body.style.overflow = 'hidden';
 
     const rootEl = document.getElementById('root');
+    const prevAriaHidden = rootEl?.getAttribute('aria-hidden') ?? null;
     if (rootEl) {
       rootEl.setAttribute('inert', '');
+      rootEl.setAttribute('aria-hidden', 'true');
     }
 
     const focusTimer = requestAnimationFrame(() => {
-      closeBtnRef.current?.focus();
+      const closeBtn = closeBtnRef.current;
+      if (closeBtn) {
+        closeBtn.focus();
+      }
+      if (!closeBtn || document.activeElement !== closeBtn) {
+        dialogRef.current?.focus();
+      }
     });
 
     return () => {
@@ -155,6 +163,11 @@ export function PosterLightbox({
       document.body.style.overflow = previousOverflow;
       if (rootEl) {
         rootEl.removeAttribute('inert');
+        if (prevAriaHidden === null) {
+          rootEl.removeAttribute('aria-hidden');
+        } else {
+          rootEl.setAttribute('aria-hidden', prevAriaHidden);
+        }
       }
       const prev = previousFocusRef.current;
       previousFocusRef.current = null;
@@ -209,26 +222,53 @@ export function PosterLightbox({
         ).filter((el) => el.offsetParent !== null);
 
         if (focusables.length === 0) {
+          event.preventDefault();
+          dialogRef.current.focus();
           return;
         }
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
         const current = document.activeElement;
+        const isInside =
+          current instanceof Node && dialogRef.current.contains(current);
+
+        if (!isInside) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+          return;
+        }
 
         if (event.shiftKey) {
-          if (current === first || !dialogRef.current.contains(current)) {
+          if (current === first || current === dialogRef.current) {
             event.preventDefault();
             last.focus();
           }
-        } else if (current === last || !dialogRef.current.contains(current)) {
+        } else if (current === last) {
           event.preventDefault();
           first.focus();
         }
       }
     };
 
+    const handleFocusIn = (event: FocusEvent) => {
+      if (!dialogRef.current) return;
+      const target = event.target;
+      if (target instanceof Node && !dialogRef.current.contains(target)) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.offsetParent !== null);
+        (focusables[0] ?? dialogRef.current).focus();
+      }
+    };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener('focusin', handleFocusIn);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('focusin', handleFocusIn);
+    };
   }, [isMounted, renderedIndex, items.length, onClose, onSelectIndex]);
 
   if (!isMounted || renderedIndex === null) {
@@ -353,8 +393,9 @@ export function PosterLightbox({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
+      tabIndex={-1}
       data-surface="deep"
-      className="fixed inset-0 z-50 flex flex-col justify-between p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex flex-col justify-between p-3 sm:p-5 outline-none"
     >
       {/* Backdrop */}
       <div

@@ -8,6 +8,7 @@ import {
   formatRatingScore,
   formatVnd,
   pickLocale,
+  truncateDisplayQuery,
 } from '../src/lib/formatters.ts';
 import { resolvePairings } from '../src/lib/pairings.ts';
 import {
@@ -47,6 +48,28 @@ describe('formatters', () => {
     assert.equal(formatHourRange('07:00', '22:30'), '07:00 – 22:30');
     assert.equal(formatRatingScore(4), '4.0');
     assert.equal(formatRatingScore(4.2), '4.2');
+  });
+
+  it('truncates long spaceless queries, Vietnamese diacritics, and multi-byte emojis safely', () => {
+    assert.equal(truncateDisplayQuery('   '), '');
+    assert.equal(truncateDisplayQuery('  cà phê  ', 40), 'cà phê');
+
+    const longSpaceless = 'a'.repeat(500);
+    const truncatedDefault = truncateDisplayQuery(longSpaceless);
+    assert.equal(truncatedDefault, `${'a'.repeat(40)}…`);
+    assert.equal(Array.from(truncatedDefault).length, 41);
+
+    const truncatedCustom = truncateDisplayQuery(longSpaceless, 36);
+    assert.equal(truncatedCustom, `${'a'.repeat(36)}…`);
+
+    const vietnamese = '  cà phê kem muối phượng các sân vườn quận ba  ';
+    assert.equal(truncateDisplayQuery(vietnamese, 15), 'cà phê kem muối…');
+
+    const emojiQuery = '🍜☕🔥'.repeat(20);
+    const truncatedEmoji = truncateDisplayQuery(emojiQuery, 36);
+    assert.equal(Array.from(truncatedEmoji).length, 37);
+    assert.ok(truncatedEmoji.endsWith('…'));
+    assert.doesNotThrow(() => encodeURIComponent(truncatedEmoji));
   });
 });
 

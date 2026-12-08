@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { getCopy } from '../i18n/copy.ts';
-import { formatVnd, pickLocale } from '../lib/formatters.ts';
+import { formatHourRange, formatVnd, pickLocale } from '../lib/formatters.ts';
 import { resolvePairings } from '../lib/pairings.ts';
 import type { BrandKey, Locale, PairingId } from '../types/content.ts';
 import type { ComplexLiveStatus, MenuData } from '../types/data.ts';
@@ -85,18 +85,27 @@ export function PairingStrip({
   const jumpButtonLabel =
     locale === 'vi' ? 'Xem món này trong thực đơn' : 'View dish in full menu';
 
+  const kitchenScheduleSummary =
+    locale === 'vi'
+      ? `Phượng Các & FOOD '54: ${formatHourRange(status.phuong_cac.open, status.phuong_cac.close)} · Papaxốt Garden: ${formatHourRange(status.papaxot_garden.open, status.papaxot_garden.close)} · Gọi chung tại một bàn`
+      : `Phượng Các & FOOD '54: ${formatHourRange(status.phuong_cac.open, status.phuong_cac.close)} · Papaxốt Garden: ${formatHourRange(status.papaxot_garden.open, status.papaxot_garden.close)} · Order together at one table`;
+
   return (
     <section
       id="ghep-ban"
       className="bg-[var(--bg-sage-soft)] py-14 md:py-20 border-t border-[var(--border-hairline)]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
+        <div className="max-w-3xl">
           <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--ink-primary)] tracking-tight leading-tight">
             {copy.pairings.heading}
           </h2>
           <p className="mt-3 text-base text-[var(--ink-secondary)]">
             {copy.pairings.subheading}
+          </p>
+          <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] px-2.5 py-1 text-xs sm:text-sm font-medium text-[var(--ink-primary)] tabular">
+            <ClockIcon size={14} className="shrink-0 text-[var(--ink-secondary)]" />
+            <span>{kitchenScheduleSummary}</span>
           </p>
         </div>
 
