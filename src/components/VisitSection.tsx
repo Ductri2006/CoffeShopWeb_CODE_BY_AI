@@ -22,6 +22,7 @@ import {
   PhoneIcon,
   StarIcon,
 } from './Icons.tsx';
+import { ResponsiveImage } from './ResponsiveImage.tsx';
 
 type VisitMediaTab = 'entrance' | 'map';
 
@@ -429,16 +430,17 @@ export function VisitSection({
             {activeMedia === 'entrance' ? (
               <figure>
                 <div className="photo-frame aspect-[3/4] border-[var(--border-deep-hairline)] bg-[var(--surface-deep-raised)]">
-                  <img
+                  <ResponsiveImage
                     src="/images/papaxot-exterior.jpg"
+                    sizes="(min-width: 1024px) 440px, calc(100vw - 2rem)"
                     alt={
                       locale === 'vi'
                         ? 'Mặt tiền cổng 213A Nam Kỳ Khởi Nghĩa dẫn vào khuôn viên Cafe Phượng Các và Papaxốt Garden'
                         : 'Entrance gate at 213A Nam Ky Khoi Nghia leading into Cafe Phượng Các and Papaxốt Garden'
                     }
-                    width={1600}
-                    height={2133}
                     loading="lazy"
+                    decoding="async"
+                    pictureClassName="block h-full w-full"
                     className="photo-frame__img"
                   />
                 </div>

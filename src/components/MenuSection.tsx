@@ -39,6 +39,7 @@ import {
 } from './Icons.tsx';
 import type { MenuJumpTarget } from './PairingStrip.tsx';
 import { PosterLightbox } from './PosterLightbox.tsx';
+import { ResponsiveImage } from './ResponsiveImage.tsx';
 
 export type { MenuJumpTarget };
 
@@ -654,12 +655,16 @@ export function MenuSection({
               aria-label={`${copy.menu.openPosterLabel}: ${itemName}`}
               className="photo-frame btn-tactile btn-tactile-compact p-0 w-[52px] h-[52px] shrink-0"
             >
-              <img
+              <ResponsiveImage
                 src={item.image}
+                variant="thumb"
+                sizes="52px"
                 alt={itemName}
                 width={52}
                 height={52}
                 loading="lazy"
+                decoding="async"
+                pictureClassName="block h-full w-full"
                 className="photo-frame__img"
               />
             </button>
@@ -1084,12 +1089,13 @@ export function MenuSection({
                 aria-label={`${copy.menu.openPosterLabel}: ${pickLocale(bannerPoster.title, locale)}`}
                 className="group photo-frame btn-tactile p-0 mt-6 block w-full overflow-hidden text-left"
               >
-                <img
+                <ResponsiveImage
                   src={bannerPoster.image}
+                  sizes="(min-width: 1280px) 1088px, calc(100vw - 2rem)"
                   alt={pickLocale(bannerPoster.title, locale)}
-                  width={1600}
-                  height={592}
                   loading="lazy"
+                  decoding="async"
+                  pictureClassName="block h-full w-full"
                   className="photo-frame__img aspect-[1600/592]"
                 />
               </button>
@@ -1107,12 +1113,13 @@ export function MenuSection({
                     className="group btn-tactile p-0 flex flex-col items-stretch justify-start gap-0 text-left rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] overflow-hidden"
                   >
                     <div className="photo-frame w-full aspect-[1400/1880] border-0 rounded-none">
-                      <img
+                      <ResponsiveImage
                         src={poster.image}
+                        sizes="(min-width: 1024px) 260px, 46vw"
                         alt={title}
-                        width={1400}
-                        height={1880}
                         loading="lazy"
+                        decoding="async"
+                        pictureClassName="block h-full w-full"
                         className="photo-frame__img"
                       />
                     </div>
@@ -1150,12 +1157,13 @@ export function MenuSection({
                   aria-label={`${copy.menu.openPosterLabel}: ${pickLocale(bannerPoster.title, locale)}`}
                   className="group photo-frame btn-tactile p-0 block w-full overflow-hidden"
                 >
-                  <img
+                  <ResponsiveImage
                     src={bannerPoster.image}
+                    sizes="(min-width: 1280px) 1088px, calc(100vw - 2rem)"
                     alt={pickLocale(bannerPoster.title, locale)}
-                    width={1600}
-                    height={592}
                     loading="lazy"
+                    decoding="async"
+                    pictureClassName="block h-full w-full"
                     className="photo-frame__img aspect-[1600/592]"
                   />
                 </button>
@@ -1206,10 +1214,13 @@ export function MenuSection({
                             category.image,
                           )}`}
                         >
-                          <img
+                          <ResponsiveImage
                             src={category.image}
+                            sizes="(min-width: 1024px) 360px, min(92vw, 360px)"
                             alt={catName}
                             loading="lazy"
+                            decoding="async"
+                            pictureClassName="block h-full w-full"
                             className="photo-frame__img"
                           />
                         </button>

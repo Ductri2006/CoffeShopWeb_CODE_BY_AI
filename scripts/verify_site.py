@@ -8,6 +8,7 @@ and required metadata/fonts in dist/index.html.
 
 from __future__ import annotations
 
+import html as html_lib
 import json
 import re
 import struct
@@ -470,6 +471,165 @@ def check_dist_prerender_seo_crawl(root: Path) -> list[str]:
     return errors
 
 
+def check_responsive_perf_and_headers(root: Path) -> list[str]:
+    """Check 8: Verify generated responsive images, explicit dimensions, meta length, preload, and security headers."""
+    errors: list[str] = []
+    manifest_path = root / "src" / "generated" / "imageManifest.ts"
+    dist_dir = root / "dist"
+    dist_index = dist_dir / "index.html"
+
+    if not manifest_path.is_file():
+        return ["src/generated/imageManifest.ts: missing (run py -3 scripts/optimize_images.py)"]
+
+    raw_ts = manifest_path.read_text(encoding="utf-8")
+    m = re.search(
+        r"export const IMAGE_MANIFEST[^=]*=\s*(\{.*\});",
+        raw_ts,
+        re.DOTALL,
+    )
+    if not m:
+        errors.append("src/generated/imageManifest.ts: could not parse IMAGE_MANIFEST JSON")
+    else:
+        manifest = json.loads(m.group(1))
+        for _key, entry in manifest.items():
+            slug = entry["slug"]
+            has_avif = bool(entry.get("hasAvif", False))
+            formats = (["avif"] if has_avif else []) + ["webp"]
+            for w in entry["widths"]:
+                for fmt in formats:
+                    rel_opt = Path("images/opt") / slug / f"w{w}.{fmt}"
+                    for base in (root / "public", dist_dir):
+                        fpath = base / rel_opt
+                        if not fpath.is_file() or fpath.stat().st_size == 0:
+                            errors.append(
+                                f"Missing or empty {(base / rel_opt).relative_to(root).as_posix()}"
+                            )
+            thumb_widths = entry.get("thumbWidths", [])
+            for idx, tw in enumerate(thumb_widths):
+                thumb_fmts = list(formats) + (["jpg"] if idx == 0 else [])
+                for fmt in thumb_fmts:
+                    rel_opt = Path("images/opt") / slug / f"thumb-{tw}.{fmt}"
+                    for base in (root / "public", dist_dir):
+                        fpath = base / rel_opt
+                        if not fpath.is_file() or fpath.stat().st_size == 0:
+                            errors.append(
+                                f"Missing or empty {(base / rel_opt).relative_to(root).as_posix()}"
+                            )
+
+    if dist_dir.is_dir():
+        dist_total_bytes = sum(
+            f.stat().st_size for f in dist_dir.rglob("*") if f.is_file()
+        )
+        max_dist_bytes = 40 * 1024 * 1024
+        if dist_total_bytes > max_dist_bytes:
+            errors.append(
+                f"dist/ total size {dist_total_bytes / 1024 / 1024:.2f} MB exceeds 40.00 MB budget"
+            )
+
+    if not dist_index.is_file():
+        errors.append("dist/index.html: missing")
+    else:
+        html_text = dist_index.read_text(encoding="utf-8")
+        img_tags = re.findall(r"<img\b[^>]*>", html_text, re.IGNORECASE)
+        if not img_tags:
+            errors.append("dist/index.html: no <img> tags found in prerendered HTML")
+        for idx, tag in enumerate(img_tags, start=1):
+            if not re.search(r'\bwidth=["\']\d+["\']', tag, re.IGNORECASE) or not re.search(
+                r'\bheight=["\']\d+["\']', tag, re.IGNORECASE
+            ):
+                src_m = re.search(r'\bsrc=["\']([^"\']+)["\']', tag, re.IGNORECASE)
+                errors.append(
+                    f"dist/index.html: <img> #{idx} ({src_m.group(1) if src_m else '?'}) missing explicit width/height"
+                )
+
+        hero_match = re.search(
+            r'<img\b[^>]*src=["\'][^"\']*koi-pond-deck[^"\']*["\'][^>]*>',
+            html_text,
+            re.IGNORECASE,
+        )
+        if not hero_match:
+            errors.append("dist/index.html: missing hero koi-pond-deck <img>")
+        else:
+            hero_tag = hero_match.group(0)
+            if not re.search(r'loading=["\']eager["\']', hero_tag, re.IGNORECASE):
+                errors.append('dist/index.html: hero image must use loading="eager"')
+            if not re.search(r'fetchpriority=["\']high["\']', hero_tag, re.IGNORECASE):
+                errors.append('dist/index.html: hero image must use fetchPriority="high"')
+
+        garden_match = re.search(
+            r'<img\b[^>]*src=["\'][^"\']*garden-seating[^"\']*["\'][^>]*>',
+            html_text,
+            re.IGNORECASE,
+        )
+        if not garden_match:
+            errors.append("dist/index.html: missing garden-seating <img>")
+        elif re.search(r'loading=["\']lazy["\']', garden_match.group(0), re.IGNORECASE):
+            errors.append('dist/index.html: garden-seating image must not use loading="lazy"')
+
+        footer_logo_match = re.search(
+            r'<img\b[^>]*src=["\'][^"\']*logo-phuong-cac-light[^"\']*["\'][^>]*>',
+            html_text,
+            re.IGNORECASE,
+        )
+        if not footer_logo_match:
+            errors.append("dist/index.html: missing footer logo-phuong-cac-light <img>")
+        elif not re.search(r'loading=["\']lazy["\']', footer_logo_match.group(0), re.IGNORECASE):
+            errors.append('dist/index.html: footer logo should use loading="lazy"')
+
+        root_match = re.search(
+            r'<div\b[^>]*id=["\']root["\'][^>]*>(.*)',
+            html_text,
+            re.IGNORECASE | re.DOTALL,
+        )
+        if root_match and re.search(
+            r'<link\b[^>]*rel=["\']preload["\']', root_match.group(1), re.IGNORECASE
+        ):
+            errors.append("dist/index.html: unexpected <link rel='preload'> inside #root")
+
+        head_match = re.search(r"<head\b[^>]*>(.*?)</head>", html_text, re.IGNORECASE | re.DOTALL)
+        if not head_match or not re.search(
+            r'<link\b[^>]*rel=["\']preload["\'][^>]*type=["\']image/avif["\'][^>]*koi-pond-deck',
+            head_match.group(1),
+            re.IGNORECASE,
+        ):
+            errors.append(
+                "dist/index.html: <head> missing AVIF preload link for koi-pond-deck"
+            )
+
+        desc_match = re.search(
+            r'<meta\b[^>]*name=["\']description["\'][^>]*content=["\']([^"\']*)["\']',
+            html_text,
+            re.IGNORECASE,
+        )
+        if not desc_match:
+            errors.append('dist/index.html: missing <meta name="description">')
+        else:
+            desc_len = len(html_lib.unescape(desc_match.group(1)))
+            if not (120 <= desc_len <= 160):
+                errors.append(
+                    f"dist/index.html: meta description length is {desc_len} chars (expected 120-160)"
+                )
+
+    vercel_path = root / "vercel.json"
+    if not vercel_path.is_file():
+        errors.append("vercel.json: missing")
+    else:
+        try:
+            vcfg = json.loads(vercel_path.read_text(encoding="utf-8"))
+            header_keys = {
+                h.get("key")
+                for rule in vcfg.get("headers", [])
+                for h in rule.get("headers", [])
+            }
+            for req_key in ("Content-Security-Policy", "X-Frame-Options"):
+                if req_key not in header_keys:
+                    errors.append(f"vercel.json: missing security header {req_key}")
+        except json.JSONDecodeError as exc:
+            errors.append(f"vercel.json: invalid JSON ({exc})")
+
+    return errors
+
+
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
 
@@ -481,6 +641,10 @@ def main() -> int:
         ("5. Forbidden source/master logos", check_forbidden_logos(root)),
         ("6. dist/index.html metadata & fonts", check_dist_index_html(root)),
         ("7. dist/ prerender, SEO & crawl files", check_dist_prerender_seo_crawl(root)),
+        (
+            "8. Responsive images, meta length, preload & security headers",
+            check_responsive_perf_and_headers(root),
+        ),
     ]
 
     total_failures = 0

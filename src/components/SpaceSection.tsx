@@ -3,6 +3,7 @@ import { getCopy } from '../i18n/copy.ts';
 import { pickLocale } from '../lib/formatters.ts';
 import type { Locale } from '../types/content.ts';
 import type { VenueData } from '../types/data.ts';
+import { ResponsiveImage } from './ResponsiveImage.tsx';
 
 const venueData: VenueData = venueJson;
 
@@ -58,13 +59,13 @@ export function SpaceSection({ locale }: { locale: Locale }) {
                 </p>
               </div>
               <div className="photo-frame aspect-[4/3]">
-                <img
+                <ResponsiveImage
                   src="/images/garden-seating.jpg"
-                  width={1600}
-                  height={1200}
+                  sizes="(min-width: 1280px) 630px, (min-width: 1024px) 56vw, calc(100vw - 2rem)"
                   alt={pickLocale(gardenZone.title, locale)}
-                  loading="lazy"
+                  loading="eager"
                   decoding="async"
+                  pictureClassName="block h-full w-full"
                   className="photo-frame__img picture-develops"
                 />
               </div>
@@ -82,10 +83,9 @@ export function SpaceSection({ locale }: { locale: Locale }) {
                 </p>
               </div>
               <div className="photo-frame aspect-[4/5] lg:aspect-[3/4]">
-                <img
+                <ResponsiveImage
                   src="/images/entrance-courtyard.jpg"
-                  width={1600}
-                  height={2133}
+                  sizes="(min-width: 1280px) 440px, (min-width: 1024px) 40vw, calc(100vw - 2rem)"
                   alt={
                     locale === 'vi'
                       ? 'Lối vào 213A Nam Kỳ Khởi Nghĩa dẫn tới sân vườn và hồ cá Koi'
@@ -93,6 +93,7 @@ export function SpaceSection({ locale }: { locale: Locale }) {
                   }
                   loading="lazy"
                   decoding="async"
+                  pictureClassName="block h-full w-full"
                   className="photo-frame__img"
                 />
               </div>
@@ -113,13 +114,13 @@ export function SpaceSection({ locale }: { locale: Locale }) {
                 </p>
               </div>
               <div className="photo-frame aspect-[4/3]">
-                <img
+                <ResponsiveImage
                   src="/images/indoor-ac-room.jpg"
-                  width={1600}
-                  height={1200}
+                  sizes="(min-width: 1280px) 440px, (min-width: 1024px) 40vw, calc(100vw - 2rem)"
                   alt={pickLocale(indoorAcZone.title, locale)}
                   loading="lazy"
                   decoding="async"
+                  pictureClassName="block h-full w-full"
                   className="photo-frame__img"
                 />
               </div>
@@ -137,13 +138,13 @@ export function SpaceSection({ locale }: { locale: Locale }) {
                 </p>
               </div>
               <div className="photo-frame aspect-[4/3]">
-                <img
+                <ResponsiveImage
                   src="/images/papaxot-courtyard.jpg"
-                  width={1600}
-                  height={1200}
+                  sizes="(min-width: 1280px) 630px, (min-width: 1024px) 56vw, calc(100vw - 2rem)"
                   alt={pickLocale(papaxotZone.title, locale)}
                   loading="lazy"
                   decoding="async"
+                  pictureClassName="block h-full w-full"
                   className="photo-frame__img"
                 />
               </div>

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.vercel/
 .swarm-dod/
 .taste-skill/
 .impeccable/

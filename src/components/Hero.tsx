@@ -4,6 +4,7 @@ import { formatHourRange } from '../lib/formatters.ts';
 import type { Locale, StatusCopy } from '../types/content.ts';
 import type { BrandLiveStatus, ComplexLiveStatus, VenueData } from '../types/data.ts';
 import { ArrowRightIcon, ClockIcon, MapPinIcon, NavigationIcon } from './Icons.tsx';
+import { ResponsiveImage } from './ResponsiveImage.tsx';
 
 const venueData: VenueData = venueJson;
 
@@ -192,14 +193,14 @@ export function Hero({
 
           <div className="lg:col-span-7">
             <div className="photo-frame hero-photo-settle aspect-[4/3]">
-              <img
+              <ResponsiveImage
                 src="/images/koi-pond-deck.jpg"
-                width={1600}
-                height={1200}
+                sizes="(min-width: 1280px) 640px, (min-width: 1024px) 55vw, calc(100vw - 2rem)"
                 alt={copy.hero.photoAlt}
                 loading="eager"
                 fetchPriority="high"
                 decoding="sync"
+                pictureClassName="block h-full w-full"
                 className="photo-frame__img"
               />
             </div>

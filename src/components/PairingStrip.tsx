@@ -5,6 +5,7 @@ import { resolvePairings } from '../lib/pairings.ts';
 import type { BrandKey, Locale, PairingId } from '../types/content.ts';
 import type { ComplexLiveStatus, MenuData } from '../types/data.ts';
 import { ArrowRightIcon, ClockIcon } from './Icons.tsx';
+import { ResponsiveImage } from './ResponsiveImage.tsx';
 
 export interface MenuJumpTarget {
   brandId: BrandKey;
@@ -244,10 +245,13 @@ export function PairingStrip({
 
           <div className="lg:col-span-6 p-3 sm:p-4 lg:pl-0 flex">
             <div className="photo-frame aspect-[4/3] md:aspect-auto w-full lg:min-h-[380px]">
-              <img
+              <ResponsiveImage
                 src={selectedPairing.image}
+                sizes="(min-width: 1280px) 540px, (min-width: 1024px) 48vw, calc(100vw - 3rem)"
                 alt={PAIRING_ALT_TEXT[selectedPairing.id][locale]}
                 loading="lazy"
+                decoding="async"
+                pictureClassName="block h-full w-full"
                 className="photo-frame__img"
               />
             </div>

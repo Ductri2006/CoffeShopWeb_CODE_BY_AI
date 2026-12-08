@@ -29,6 +29,11 @@ const PAGE_TITLES: Record<Locale, string> = {
   en: 'Phượng Các Cafe & Food × Papaxốt Garden — 213A Nam Ky Khoi Nghia',
 };
 
+const PAGE_DESCRIPTIONS: Record<Locale, string> = {
+  vi: 'Cà phê sân vườn Phượng Các từ 1989 và bếp chảo nóng Papaxốt Garden chung khuôn viên 213A Nam Kỳ Khởi Nghĩa, P. Xuân Hòa, TP.HCM. Xem thực đơn và chỉ đường.',
+  en: 'Phượng Các garden cafe since 1989 & Papaxốt Garden sizzling skillets sharing one courtyard at 213A Nam Ky Khoi Nghia, HCMC. Full menu & directions.',
+};
+
 export function App() {
   const [locale, setLocale] = useState<Locale>('vi');
   const [status, setStatus] = useState<ComplexLiveStatus>(() =>
@@ -64,6 +69,9 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = locale;
     document.title = PAGE_TITLES[locale];
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute('content', PAGE_DESCRIPTIONS[locale]);
   }, [locale]);
 
   useEffect(() => {

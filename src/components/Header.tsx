@@ -4,7 +4,8 @@ import { getCopy } from '../i18n/copy.ts';
 import { pickLocale } from '../lib/formatters.ts';
 import type { Locale } from '../types/content.ts';
 import type { VenueData } from '../types/data.ts';
-import { CloseIcon, MenuIcon, NavigationIcon } from './Icons.tsx';
+import { CloseIcon, MenuIcon, NavigationIcon, PhoneIcon } from './Icons.tsx';
+import { ResponsiveImage } from './ResponsiveImage.tsx';
 
 const venueData: VenueData = venueJson;
 
@@ -18,6 +19,7 @@ export function Header({
   const copy = getCopy(locale);
   const drawerId = useId();
   const headerRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
@@ -26,12 +28,19 @@ export function Header({
     { href: '#chi-duong', label: copy.nav.directions },
   ];
 
+  const phuongCacPhone = venueData.brands.phuong_cac.phone;
+  const papaxotPhone = venueData.brands.papaxot_garden.phone;
+  const papaxotBranchDisplay = papaxotPhone.branchDisplay ?? papaxotPhone.display;
+  const papaxotBranchTel = papaxotPhone.branchTel ?? papaxotPhone.tel;
+
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         setMobileMenuOpen(false);
+        menuButtonRef.current?.focus();
       }
     };
     const handlePointerDown = (event: PointerEvent) => {
@@ -64,18 +73,20 @@ export function Header({
         {copy.nav.skipToContent}
       </a>
 
-      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
         <a
           href="#top"
           aria-label={pickLocale(venueData.complex.name, locale)}
           className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center rounded-[3px]"
         >
-          <img
+          <ResponsiveImage
             src="/images/logo-phuong-cac-dark.png"
-            width={1200}
-            height={422}
+            sizes="(min-width: 768px) 104px, 80px"
             alt="Phượng Các Cafe & Food"
-            className="h-6 w-auto min-[380px]:h-7 md:h-9"
+            loading="eager"
+            decoding="async"
+            pictureClassName="contents"
+            className="h-6 w-auto min-[390px]:h-7 md:h-9"
           />
         </a>
 
@@ -96,7 +107,7 @@ export function Header({
           ))}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2 md:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 md:gap-3">
           <div
             role="group"
             aria-label={copy.nav.languageAriaLabel}
@@ -123,30 +134,31 @@ export function Header({
           </div>
 
           <a
-            href="#khong-gian"
-            className="btn-tactile btn-tactile-compact btn-secondary-light hidden min-h-[44px] items-center rounded-[3px] px-2 text-xs font-semibold whitespace-nowrap min-[380px]:inline-flex md:hidden"
+            href={venueData.complex.directions.googleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-tactile btn-tactile-compact btn-primary-light hidden min-h-[44px] items-center gap-1.5 rounded-[3px] px-2.5 text-xs font-semibold whitespace-nowrap min-[360px]:inline-flex md:hidden"
           >
-            {copy.nav.space}
-          </a>
-
-          <a
-            href="#thuc-don"
-            className="btn-tactile btn-tactile-compact btn-secondary-light hidden min-h-[44px] items-center rounded-[3px] px-2 text-xs font-semibold whitespace-nowrap min-[380px]:inline-flex md:hidden"
-          >
-            {copy.nav.menu}
+            <NavigationIcon size={14} />
+            <span>{copy.nav.openMaps}</span>
           </a>
 
           <button
+            ref={menuButtonRef}
             type="button"
             aria-expanded={mobileMenuOpen}
             aria-controls={drawerId}
             aria-label={
               locale === 'vi'
-                ? 'Mở danh mục điều hướng'
-                : 'Toggle navigation menu'
+                ? mobileMenuOpen
+                  ? 'Đóng danh mục điều hướng'
+                  : 'Mở danh mục điều hướng'
+                : mobileMenuOpen
+                  ? 'Close navigation menu'
+                  : 'Open navigation menu'
             }
             onClick={() => setMobileMenuOpen((open) => !open)}
-            className="btn-tactile btn-tactile-compact btn-secondary-light inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[3px] p-0 min-[380px]:hidden"
+            className="btn-tactile btn-tactile-compact btn-secondary-light inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[3px] p-0 md:hidden"
           >
             {mobileMenuOpen ? <CloseIcon size={18} /> : <MenuIcon size={18} />}
           </button>
@@ -168,7 +180,7 @@ export function Header({
         <nav
           id={drawerId}
           aria-label={locale === 'vi' ? 'Điều hướng di động' : 'Mobile navigation'}
-          className="border-b border-[var(--border-hairline)] bg-[var(--bg-ground)] px-4 py-3 shadow-sm min-[380px]:hidden"
+          className="border-b border-[var(--border-hairline)] bg-[var(--bg-ground)] px-4 py-3 shadow-sm md:hidden"
         >
           <ul className="divide-y divide-[var(--border-hairline)]">
             {navLinks.map((item) => (
@@ -184,7 +196,7 @@ export function Header({
             ))}
           </ul>
 
-          <div className="mt-2 pt-2 border-t border-[var(--border-hairline)]">
+          <div className="mt-2 pt-2 border-t border-[var(--border-hairline)] space-y-2">
             <a
               href={venueData.complex.directions.googleMapsUrl}
               target="_blank"
@@ -195,6 +207,36 @@ export function Header({
               <NavigationIcon size={16} />
               <span>{copy.hero.secondaryCta}</span>
             </a>
+
+            <div className="grid grid-cols-1 gap-1.5 pt-1">
+              <a
+                href={`tel:${phuongCacPhone.tel}`}
+                onClick={() => setMobileMenuOpen(false)}
+                className="btn-tactile btn-secondary-light flex min-h-[44px] w-full items-center justify-between gap-3 px-3 text-xs font-semibold"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <PhoneIcon size={15} />
+                  <span>Phượng Các</span>
+                </span>
+                <span className="tabular font-semibold">
+                  {phuongCacPhone.display}
+                </span>
+              </a>
+
+              <a
+                href={`tel:${papaxotBranchTel}`}
+                onClick={() => setMobileMenuOpen(false)}
+                className="btn-tactile btn-secondary-light flex min-h-[44px] w-full items-center justify-between gap-3 px-3 text-xs font-semibold"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <PhoneIcon size={15} />
+                  <span>Papaxốt 213A</span>
+                </span>
+                <span className="tabular font-semibold">
+                  {papaxotBranchDisplay}
+                </span>
+              </a>
+            </div>
           </div>
         </nav>
       ) : null}

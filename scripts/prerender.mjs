@@ -75,15 +75,30 @@ async function run() {
       throw new Error('SSR render() returned empty HTML.');
     }
 
+    // React 19 renderToString prepends <link rel="preload" as="image" .../> inside #root;
+    // strip those so #root contains clean markup and <head> keeps the single AVIF Hero preload.
+    const cleanedAppHtml = appHtml.replace(
+      /^(?:\s*<link\b[^>]*rel=["']preload["'][^>]*\/?>)+/i,
+      '',
+    );
+
     let html = fs.readFileSync(distHtmlPath, 'utf8');
     const rootPlaceholderRe = /<div\s+id=["']root["']\s*>\s*<\/div>/;
     if (!rootPlaceholderRe.test(html)) {
       throw new Error('Could not find <div id="root"></div> placeholder in dist/index.html.');
     }
 
-    html = html.replace(rootPlaceholderRe, () => `<div id="root">${appHtml}</div>`);
+    html = html.replace(rootPlaceholderRe, () => `<div id="root">${cleanedAppHtml}</div>`);
 
-    const customSiteUrl = process.env.VITE_SITE_URL?.trim().replace(/\/+$/, '');
+    const resolvedSiteUrl =
+      process.env.VITE_SITE_URL?.trim() ||
+      (process.env.VERCEL_ENV === 'production' &&
+      process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`
+        : process.env.VERCEL_URL?.trim()
+          ? `https://${process.env.VERCEL_URL.trim()}`
+          : '');
+    const customSiteUrl = resolvedSiteUrl.replace(/\/+$/, '');
     if (customSiteUrl) {
       html = html.split(DEFAULT_SITE_ORIGIN).join(customSiteUrl);
       for (const extraFile of ['robots.txt', 'sitemap.xml']) {
@@ -104,7 +119,7 @@ async function run() {
 
     fs.writeFileSync(distHtmlPath, html, 'utf8');
     console.log(
-      `[prerender] Injected static HTML (${appHtml.length} chars) into ${path.relative(rootDir, distHtmlPath)}; verified <h1> and <main>.`,
+      `[prerender] Injected static HTML (${cleanedAppHtml.length} chars) into ${path.relative(rootDir, distHtmlPath)}; verified <h1> and <main>.`,
     );
   } finally {
     for (const dir of [ssrOutDir, legacySsrOutDir]) {

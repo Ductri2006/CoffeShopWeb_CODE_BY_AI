@@ -2,6 +2,7 @@ import { getCopy } from '../i18n/copy.ts';
 import type { Locale } from '../types/content.ts';
 import type { VenueData } from '../types/data.ts';
 import { ArrowUpIcon, ArrowUpRightIcon } from './Icons.tsx';
+import { ResponsiveImage } from './ResponsiveImage.tsx';
 
 interface SocialLinkItem {
   label: string;
@@ -60,11 +61,13 @@ export function Footer({
         <div className="grid gap-10 md:grid-cols-12 md:items-start">
           {/* Left: Light logo, heritage note & copyright */}
           <div className="md:col-span-5 space-y-4">
-            <img
+            <ResponsiveImage
               src="/images/logo-phuong-cac-light.png"
+              sizes="104px"
               alt={venue.complex.name[locale]}
-              width={1200}
-              height={422}
+              loading="lazy"
+              decoding="async"
+              pictureClassName="contents"
               className="h-9 w-auto"
             />
             <p className="max-w-md text-sm leading-relaxed text-[var(--ink-on-deep-muted)]">

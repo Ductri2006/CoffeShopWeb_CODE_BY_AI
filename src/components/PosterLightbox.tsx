@@ -11,6 +11,7 @@ import {
   ZoomOutIcon,
 } from './Icons.tsx';
 import type { LightboxAsset } from './MenuSection.tsx';
+import { ResponsiveImage } from './ResponsiveImage.tsx';
 
 type ModalPhase = 'closed' | 'entering' | 'open' | 'exiting';
 
@@ -508,10 +509,20 @@ export function PosterLightbox({
               : 'max-h-[72vh] max-w-[92vw] overflow-hidden rounded-[3px] border border-[var(--border-deep-hairline)] bg-[var(--surface-deep)]'
           }
         >
-          <img
+          <ResponsiveImage
             src={asset.src}
+            sizes={
+              isPoster
+                ? isZoomed
+                  ? '1400px'
+                  : 'min(92vw, 900px)'
+                : 'min(92vw, 640px)'
+            }
             alt={asset.title}
+            loading="eager"
+            decoding="async"
             draggable={false}
+            pictureClassName="contents"
             className={
               isPoster
                 ? isZoomed
