@@ -100,14 +100,8 @@ export function Header({
           <div
             role="group"
             aria-label={copy.nav.languageAriaLabel}
-            className="relative inline-grid grid-cols-2 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-[2px]"
+            className="inline-grid grid-cols-2 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-[2px]"
           >
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none absolute inset-y-[2px] left-[2px] w-[calc(50%-2px)] rounded-[2px] bg-[var(--ink-primary)] transition-transform duration-200 ease-[var(--ease-editorial)] motion-reduce:transition-none ${
-                locale === 'en' ? 'translate-x-full' : 'translate-x-0'
-              }`}
-            />
             {(['vi', 'en'] as const).map((code) => {
               const active = locale === code;
               return (
@@ -116,10 +110,10 @@ export function Header({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onLocaleChange(code)}
-                  className={`btn-tactile btn-tactile-compact relative z-10 min-h-[44px] min-w-[44px] rounded-[2px] px-2.5 text-xs font-semibold tracking-wide ${
+                  className={`btn-tactile btn-tactile-compact min-h-[44px] min-w-[44px] rounded-[2px] px-2.5 text-xs font-semibold tracking-wide transition-colors duration-150 ${
                     active
-                      ? 'text-[var(--ink-on-deep)]'
-                      : 'text-[var(--ink-primary)] hover:text-[var(--ink-secondary)]'
+                      ? 'bg-[var(--surface-deep)] text-[var(--ink-on-deep)]'
+                      : 'bg-transparent text-[var(--ink-primary)] hover:bg-[var(--bg-sage-mid)]'
                   }`}
                 >
                   {code.toUpperCase()}
@@ -174,7 +168,7 @@ export function Header({
         <nav
           id={drawerId}
           aria-label={locale === 'vi' ? 'Điều hướng di động' : 'Mobile navigation'}
-          className="border-b border-[var(--border-hairline)] bg-[var(--bg-ground)] px-4 py-2 shadow-sm min-[380px]:hidden"
+          className="border-b border-[var(--border-hairline)] bg-[var(--bg-ground)] px-4 py-3 shadow-sm min-[380px]:hidden"
         >
           <ul className="divide-y divide-[var(--border-hairline)]">
             {navLinks.map((item) => (
@@ -189,6 +183,19 @@ export function Header({
               </li>
             ))}
           </ul>
+
+          <div className="mt-2 pt-2 border-t border-[var(--border-hairline)]">
+            <a
+              href={venueData.complex.directions.googleMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="btn-tactile btn-primary-light flex min-h-[44px] w-full text-sm"
+            >
+              <NavigationIcon size={16} />
+              <span>{copy.hero.secondaryCta}</span>
+            </a>
+          </div>
         </nav>
       ) : null}
     </header>

@@ -54,7 +54,7 @@ export function Footer({
   return (
     <footer
       data-surface="deep"
-      className="surface-deep bg-[var(--surface-deep)] text-[var(--ink-on-deep)] border-t border-[var(--border-deep-hairline)] pt-12 pb-28 md:pb-12"
+      className="surface-deep bg-[var(--surface-deep)] text-[var(--ink-on-deep)] border-t border-[var(--border-deep-hairline)] pt-12 pb-[max(3rem,env(safe-area-inset-bottom))]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12 md:items-start">
