@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --color-ground: #F4F7F2;
+  --color-sage-soft: #E3EFE0;
+  --color-sage-mid: #CEE2C8;
+  --color-deep: #103531;
+  --color-deep-raised: #174540;
+  --color-ink-primary: #123B37;
+  --color-ink-secondary: #385C57;
+  --color-ink-on-deep: #F4F7F2;
+  --color-ink-on-deep-muted: #B9CFC7;
+  --color-luminous: #C2F274;
+  --color-luminous-hover: #D2F794;
+  --color-luminous-active: #B4E563;
+  --color-skillet: #B85228;
+  --color-skillet-ink: #9A3F1B;
+}
+
+:root {
+  --bg-ground: #F4F7F2;
+  --bg-sage-soft: #E3EFE0;
+  --bg-sage-mid: #CEE2C8;
+
+  --surface-deep: #103531;
+  --surface-deep-raised: #174540;
+
+  --ink-primary: #123B37;
+  --ink-secondary: #385C57;
+  --ink-on-deep: #F4F7F2;
+  --ink-on-deep-muted: #B9CFC7;
+
+  --accent-luminous: #C2F274;
+  --accent-luminous-hover: #D2F794;
+  --accent-luminous-active: #B4E563;
+  --accent-skillet: #B85228;
+  --accent-skillet-ink: #9A3F1B;
+
+  --border-hairline: rgba(18, 59, 55, 0.14);
+  --border-control: rgba(18, 59, 55, 0.58);
+  --border-deep-control: rgba(244, 247, 242, 0.48);
+  --border-deep-hairline: rgba(244, 247, 242, 0.16);
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-tactile: cubic-bezier(0.23, 1, 0.32, 1);
+}
