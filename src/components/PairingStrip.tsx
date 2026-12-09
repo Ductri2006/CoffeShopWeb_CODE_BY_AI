@@ -1,10 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { IMAGE_MANIFEST } from '../generated/imageManifest.ts';
 import { getCopy } from '../i18n/copy.ts';
 import { formatHourRange, formatVnd, pickLocale } from '../lib/formatters.ts';
 import { resolvePairings } from '../lib/pairings.ts';
+import { flattenMenuItems } from '../lib/vietnameseSearch.ts';
+import type { CartLine } from '../types/commerce.ts';
 import type { BrandKey, Locale, PairingId } from '../types/content.ts';
 import type { ComplexLiveStatus, MenuData } from '../types/data.ts';
-import { ArrowRightIcon, ClockIcon } from './Icons.tsx';
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  ClockIcon,
+  ShoppingBagIcon,
+} from './Icons.tsx';
 import { ResponsiveImage } from './ResponsiveImage.tsx';
 
 export interface MenuJumpTarget {
@@ -12,6 +20,14 @@ export interface MenuJumpTarget {
   categoryId: string;
   itemNameVi: string;
   nonce: number;
+}
+
+export interface PairingStripProps {
+  locale: Locale;
+  status: ComplexLiveStatus;
+  menu: MenuData;
+  onJumpToItem: (target: MenuJumpTarget) => void;
+  onAddPairingToCart?: (lines: CartLine[]) => void;
 }
 
 const BRAND_SHORT_LABEL: Record<BrandKey, { vi: string; en: string }> = {
@@ -49,20 +65,52 @@ export function PairingStrip({
   status,
   menu,
   onJumpToItem,
-}: {
-  locale: Locale;
-  status: ComplexLiveStatus;
-  menu: MenuData;
-  onJumpToItem: (target: MenuJumpTarget) => void;
-}) {
+  onAddPairingToCart,
+}: PairingStripProps) {
   const copy = getCopy(locale);
   const pairings = useMemo(() => resolvePairings(menu), [menu]);
+  const flattenedMenu = useMemo(() => flattenMenuItems(menu), [menu]);
   const [selectedId, setSelectedId] = useState<PairingId>(
     () => status.defaultPairingId,
   );
+  const [addedPairingId, setAddedPairingId] = useState<PairingId | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
 
   const selectedPairing =
     pairings.find((entry) => entry.id === selectedId) ?? pairings[0];
+
+  const pairingCartLines = useMemo<CartLine[]>(() => {
+    if (!selectedPairing) return [];
+    const lines: CartLine[] = [];
+    for (const item of selectedPairing.items) {
+      const match = flattenedMenu.find(
+        (entry) =>
+          entry.brandId === item.brandId &&
+          entry.categoryId === item.categoryId &&
+          entry.item.name.vi === item.name.vi,
+      );
+      if (match) {
+        lines.push({
+          itemId: match.id,
+          brandId: match.brandId,
+          categoryId: match.categoryId,
+          name: match.item.name,
+          unitPriceVnd: match.item.price,
+          quantity: 1,
+          ...(match.item.image ? { image: match.item.image } : {}),
+        });
+      }
+    }
+    return lines;
+  }, [flattenedMenu, selectedPairing]);
 
   if (!selectedPairing) {
     return null;
@@ -86,26 +134,52 @@ export function PairingStrip({
   const jumpButtonLabel =
     locale === 'vi' ? 'Xem món này trong thực đơn' : 'View dish in full menu';
 
+  const addPairingLabel =
+    locale === 'vi' ? 'Thêm bộ gợi ý vào giỏ' : 'Add pairing to cart';
+
   const kitchenScheduleSummary =
     locale === 'vi'
       ? `Phượng Các & FOOD '54: ${formatHourRange(status.phuong_cac.open, status.phuong_cac.close)} · Papaxốt Garden: ${formatHourRange(status.papaxot_garden.open, status.papaxot_garden.close)} · Gọi chung tại một bàn`
       : `Phượng Các & FOOD '54: ${formatHourRange(status.phuong_cac.open, status.phuong_cac.close)} · Papaxốt Garden: ${formatHourRange(status.papaxot_garden.open, status.papaxot_garden.close)} · Order together at one table`;
 
+  const imageMeta = IMAGE_MANIFEST[selectedPairing.image];
+  const isJustAdded = addedPairingId === selectedPairing.id;
+
+  const handleAddPairing = () => {
+    if (!onAddPairingToCart || pairingCartLines.length === 0) {
+      return;
+    }
+    onAddPairingToCart(pairingCartLines);
+    setAddedPairingId(selectedPairing.id);
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+    }
+    feedbackTimerRef.current = window.setTimeout(() => {
+      setAddedPairingId(null);
+    }, 1800);
+  };
+
   return (
     <section
       id="ghep-ban"
-      className="bg-[var(--bg-sage-soft)] py-14 md:py-20 border-t border-[var(--border-hairline)]"
+      className="border-t border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] py-14 md:py-20"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl">
-          <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--ink-primary)] tracking-tight leading-tight">
+          <p className="text-xs font-semibold tracking-wide text-[var(--ink-secondary)] uppercase">
+            {copy.pairings.eyebrow}
+          </p>
+          <h2 className="mt-2 font-display text-3xl leading-tight font-semibold tracking-tight text-[var(--ink-primary)] sm:text-4xl">
             {copy.pairings.heading}
           </h2>
           <p className="mt-3 text-base text-[var(--ink-secondary)]">
             {copy.pairings.subheading}
           </p>
-          <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] px-2.5 py-1 text-xs sm:text-sm font-medium text-[var(--ink-primary)] tabular">
-            <ClockIcon size={14} className="shrink-0 text-[var(--ink-secondary)]" />
+          <p className="tabular mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] sm:text-sm">
+            <ClockIcon
+              size={14}
+              className="shrink-0 text-[var(--ink-secondary)]"
+            />
             <span>{kitchenScheduleSummary}</span>
           </p>
         </div>
@@ -156,22 +230,22 @@ export function PairingStrip({
         </div>
 
         {/* Asymmetric 12-col split: ledger breakdown left, real photo right */}
-        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 bg-[var(--bg-ground)] border border-[var(--border-hairline)] rounded-[3px] overflow-hidden">
-          <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div className="mt-6 grid grid-cols-1 overflow-hidden rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] lg:grid-cols-12">
+          <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 lg:col-span-6">
             <div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[var(--ink-secondary)]">
-                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ink-primary)] tabular">
+                <span className="tabular inline-flex items-center gap-1.5 font-medium text-[var(--ink-primary)]">
                   <ClockIcon size={16} />
                   {selectedPairing.timeWindow}
                 </span>
                 <span>{meta.guestNote}</span>
               </div>
 
-              <h3 className="mt-3 font-display text-2xl font-semibold text-[var(--ink-primary)] leading-snug">
+              <h3 className="mt-3 font-display text-2xl leading-snug font-semibold text-[var(--ink-primary)]">
                 {meta.title}
               </h3>
 
-              <p className="mt-2.5 text-sm sm:text-base text-[var(--ink-secondary)] leading-relaxed">
+              <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink-secondary)] sm:text-base">
                 {meta.summary}
               </p>
 
@@ -188,11 +262,11 @@ export function PairingStrip({
                         <span className="block text-xs font-medium text-[var(--ink-secondary)]">
                           {brandLabel}
                         </span>
-                        <span className="block text-sm sm:text-base font-medium text-[var(--ink-primary)]">
+                        <span className="block text-sm font-medium text-[var(--ink-primary)] sm:text-base">
                           {pickLocale(item.name, locale)}
                         </span>
                       </div>
-                      <span className="tabular shrink-0 text-sm sm:text-base font-semibold text-[var(--ink-primary)]">
+                      <span className="tabular shrink-0 text-sm font-semibold text-[var(--ink-primary)] sm:text-base">
                         {formatVnd(item.price)}
                       </span>
                     </li>
@@ -210,43 +284,66 @@ export function PairingStrip({
               </div>
 
               {meta.officialComboNote ? (
-                <p className="mt-4 text-xs sm:text-sm text-[var(--ink-secondary)] leading-relaxed">
+                <p className="mt-4 text-xs leading-relaxed text-[var(--ink-secondary)] sm:text-sm">
                   {meta.officialComboNote}
                 </p>
               ) : null}
 
               {showLateNightKitchenNote ? (
-                <p className="mt-3 text-xs sm:text-sm font-medium text-[var(--accent-skillet-ink)] leading-relaxed">
+                <p className="mt-3 text-xs leading-relaxed font-medium text-[var(--accent-skillet-ink)] sm:text-sm">
                   {lateNightKitchenNote}
                 </p>
               ) : null}
             </div>
 
-            {primaryItem ? (
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onJumpToItem({
-                      brandId: primaryItem.brandId,
-                      categoryId: primaryItem.categoryId,
-                      itemNameVi: primaryItem.name.vi,
-                      nonce: Date.now(),
-                    })
-                  }
-                  className="btn-tactile btn-secondary-light btn-arrow w-full sm:w-auto"
-                >
-                  <span>{jumpButtonLabel}</span>
-                  <ArrowRightIcon size={17} className="btn-arrow__icon" />
-                </button>
+            {primaryItem || (onAddPairingToCart && pairingCartLines.length > 0) ? (
+              <div className="flex flex-col gap-2.5 pt-2 sm:flex-row sm:flex-wrap">
+                {onAddPairingToCart && pairingCartLines.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={handleAddPairing}
+                    className="btn-tactile btn-primary-light min-h-[44px] w-full text-sm sm:w-auto"
+                  >
+                    {isJustAdded ? (
+                      <CheckIcon size={16} />
+                    ) : (
+                      <ShoppingBagIcon size={16} />
+                    )}
+                    <span>
+                      {isJustAdded
+                        ? copy.featuredDishes.addedLabel
+                        : addPairingLabel}
+                    </span>
+                  </button>
+                ) : null}
+
+                {primaryItem ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onJumpToItem({
+                        brandId: primaryItem.brandId,
+                        categoryId: primaryItem.categoryId,
+                        itemNameVi: primaryItem.name.vi,
+                        nonce: Date.now(),
+                      })
+                    }
+                    className="btn-tactile btn-secondary-light btn-arrow min-h-[44px] w-full text-sm sm:w-auto"
+                  >
+                    <span>{jumpButtonLabel}</span>
+                    <ArrowRightIcon size={17} className="btn-arrow__icon" />
+                  </button>
+                ) : null}
               </div>
             ) : null}
           </div>
 
-          <div className="lg:col-span-6 p-3 sm:p-4 lg:pl-0 flex">
-            <div className="photo-frame aspect-[4/3] md:aspect-auto w-full lg:min-h-[380px]">
+          <div className="flex p-3 sm:p-4 lg:col-span-6 lg:pl-0">
+            <div className="photo-frame aspect-[4/3] w-full md:aspect-auto lg:min-h-[380px]">
               <ResponsiveImage
                 src={selectedPairing.image}
+                width={imageMeta?.width ?? 1400}
+                height={imageMeta?.height ?? 1050}
                 sizes="(min-width: 1280px) 540px, (min-width: 1024px) 48vw, calc(100vw - 3rem)"
                 alt={PAIRING_ALT_TEXT[selectedPairing.id][locale]}
                 loading="lazy"
