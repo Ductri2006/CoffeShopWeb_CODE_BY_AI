@@ -6,5 +6,8 @@ dist/
 .impeccable/
 .vite/
 *.local
+.local-db*
+.env*
+!.env.example
 .DS_Store
 Thumbs.db

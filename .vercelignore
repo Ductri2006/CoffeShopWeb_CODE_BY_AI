@@ -15,3 +15,8 @@ scripts/optimize_images.py
 scripts/verify_site.py
 public/images/logo-phuong-cac-source.png
 public/images/logo-phuong-cac-master.jpg
+db
+scripts/local-api-server.mjs
+scripts/hash-admin-password.mjs
+.local-db*
+.env*
