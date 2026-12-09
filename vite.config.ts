@@ -20,15 +20,27 @@ export default defineConfig(({ isSsrBuild }) => ({
   ssr: {
     noExternal: [],
   },
-  build: isSsrBuild
-    ? undefined
+  ...(isSsrBuild
+    ? {}
     : {
-        rollupOptions: {
-          output: {
-            manualChunks: {
-              react: ['react', 'react-dom'],
+        server: {
+          proxy: {
+            '/api': 'http://127.0.0.1:4174',
+          },
+        },
+        preview: {
+          proxy: {
+            '/api': 'http://127.0.0.1:4174',
+          },
+        },
+        build: {
+          rollupOptions: {
+            output: {
+              manualChunks: {
+                react: ['react', 'react-dom'],
+              },
             },
           },
         },
-      },
+      }),
 }));
