@@ -105,7 +105,7 @@ export function Hero({ locale, status }: HeroProps) {
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-6">
             <div className="grid grid-cols-12 items-stretch gap-2.5 sm:gap-3">
-              <div className="photo-frame hero-photo-settle col-span-8 aspect-[4/3]">
+              <div className="photo-frame hero-photo-settle col-span-8 min-w-0 aspect-[4/3]">
                 <ResponsiveImage
                   src="/images/koi-pond-deck.jpg"
                   width={1600}
@@ -120,7 +120,7 @@ export function Hero({ locale, status }: HeroProps) {
                 />
               </div>
 
-              <div className="photo-frame hero-photo-settle col-span-4 aspect-[3/4] sm:aspect-auto">
+              <div className="photo-frame hero-photo-settle col-span-4 min-w-0 h-full">
                 <ResponsiveImage
                   src="/images/drinks/pc-iced-coffee-duo.jpg"
                   width={1400}
@@ -130,7 +130,7 @@ export function Hero({ locale, status }: HeroProps) {
                   loading="eager"
                   decoding="async"
                   pictureClassName="block h-full w-full"
-                  className="photo-frame__img"
+                  className="photo-frame__img h-full w-full object-cover"
                 />
               </div>
             </div>
