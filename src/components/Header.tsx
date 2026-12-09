@@ -4,18 +4,29 @@ import { getCopy } from '../i18n/copy.ts';
 import { pickLocale } from '../lib/formatters.ts';
 import type { Locale } from '../types/content.ts';
 import type { VenueData } from '../types/data.ts';
-import { CloseIcon, MenuIcon, NavigationIcon, PhoneIcon } from './Icons.tsx';
+import {
+  CloseIcon,
+  MenuIcon,
+  PhoneIcon,
+  ShoppingBagIcon,
+} from './Icons.tsx';
 import { ResponsiveImage } from './ResponsiveImage.tsx';
 
 const venueData: VenueData = venueJson;
 
+export interface HeaderProps {
+  locale: Locale;
+  onLocaleChange: (next: Locale) => void;
+  cartCount: number;
+  onOpenCart: () => void;
+}
+
 export function Header({
   locale,
   onLocaleChange,
-}: {
-  locale: Locale;
-  onLocaleChange: (next: Locale) => void;
-}) {
+  cartCount,
+  onOpenCart,
+}: HeaderProps) {
   const copy = getCopy(locale);
   const drawerId = useId();
   const headerRef = useRef<HTMLElement>(null);
@@ -25,7 +36,8 @@ export function Header({
   const navLinks = [
     { href: '#khong-gian', label: copy.nav.space },
     { href: '#thuc-don', label: copy.nav.menu },
-    { href: '#chi-duong', label: copy.nav.directions },
+    { href: '#danh-gia', label: copy.nav.reviews },
+    { href: '#dat-ban', label: copy.nav.directions },
   ];
 
   const phuongCacPhone = venueData.brands.phuong_cac.phone;
@@ -81,6 +93,8 @@ export function Header({
         >
           <ResponsiveImage
             src="/images/logo-phuong-cac-dark.png"
+            width={480}
+            height={169}
             sizes="(min-width: 768px) 104px, 80px"
             alt="Phượng Các Cafe & Food"
             loading="eager"
@@ -92,13 +106,13 @@ export function Header({
 
         <nav
           aria-label={locale === 'vi' ? 'Điều hướng chính' : 'Primary navigation'}
-          className="hidden items-center gap-7 md:flex"
+          className="hidden items-center gap-5 lg:gap-7 md:flex"
         >
           {navLinks.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="group relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[3px] px-1 text-sm font-medium text-[var(--ink-primary)] transition-colors duration-150 hover:text-[var(--ink-secondary)]"
+              className="group relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[3px] px-1 text-sm font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors duration-150 hover:text-[var(--ink-secondary)]"
             >
               <span className="relative py-1 after:absolute after:inset-x-0 after:bottom-0 after:h-[1px] after:origin-left after:scale-x-0 after:bg-[var(--ink-primary)] after:transition-transform after:duration-200 after:ease-[var(--ease-editorial)] group-hover:after:scale-x-100 motion-reduce:after:transition-none">
                 {item.label}
@@ -107,7 +121,7 @@ export function Header({
           ))}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 md:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 md:gap-2.5">
           <div
             role="group"
             aria-label={copy.nav.languageAriaLabel}
@@ -121,7 +135,7 @@ export function Header({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onLocaleChange(code)}
-                  className={`btn-tactile btn-tactile-compact min-h-[44px] min-w-[44px] rounded-[2px] px-2.5 text-xs font-semibold tracking-wide transition-colors duration-150 ${
+                  className={`btn-tactile btn-tactile-compact min-h-[44px] min-w-[44px] rounded-[2px] px-2 text-xs font-semibold tracking-wide transition-colors duration-150 ${
                     active
                       ? 'bg-[var(--surface-deep)] text-[var(--ink-on-deep)]'
                       : 'bg-transparent text-[var(--ink-primary)] hover:bg-[var(--bg-sage-mid)]'
@@ -133,14 +147,32 @@ export function Header({
             })}
           </div>
 
-          <a
-            href={venueData.complex.directions.googleMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-tactile btn-tactile-compact btn-primary-light hidden min-h-[44px] items-center gap-1.5 rounded-[3px] px-2.5 text-xs font-semibold whitespace-nowrap min-[360px]:inline-flex md:hidden"
+          <button
+            type="button"
+            onClick={onOpenCart}
+            aria-label={`${copy.nav.cart} (${cartCount})`}
+            className="btn-tactile btn-tactile-compact btn-secondary-light inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[3px] px-2.5 text-xs font-semibold md:px-3"
           >
-            <NavigationIcon size={14} />
-            <span>{copy.nav.openMaps}</span>
+            <ShoppingBagIcon size={16} />
+            <span className="hidden lg:inline">{copy.nav.cart}</span>
+            <span
+              aria-hidden="true"
+              className={`tabular inline-flex h-5 min-w-[20px] items-center justify-center rounded-[2px] px-1 text-[11px] font-bold ${
+                cartCount > 0
+                  ? 'bg-[var(--accent-luminous)] text-[var(--ink-primary)]'
+                  : 'bg-[var(--bg-sage-soft)] text-[var(--ink-secondary)]'
+              }`}
+            >
+              {cartCount}
+            </span>
+          </button>
+
+          <a
+            href="#dat-ban"
+            data-primary-cta="true"
+            className="btn-tactile btn-primary-light hidden min-h-[44px] whitespace-nowrap text-sm md:inline-flex"
+          >
+            <span>{copy.nav.bookTable}</span>
           </a>
 
           <button
@@ -148,31 +180,12 @@ export function Header({
             type="button"
             aria-expanded={mobileMenuOpen}
             aria-controls={drawerId}
-            aria-label={
-              locale === 'vi'
-                ? mobileMenuOpen
-                  ? 'Đóng danh mục điều hướng'
-                  : 'Mở danh mục điều hướng'
-                : mobileMenuOpen
-                  ? 'Close navigation menu'
-                  : 'Open navigation menu'
-            }
+            aria-label={mobileMenuOpen ? copy.nav.closeMenu : copy.nav.openMenu}
             onClick={() => setMobileMenuOpen((open) => !open)}
             className="btn-tactile btn-tactile-compact btn-secondary-light inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[3px] p-0 md:hidden"
           >
             {mobileMenuOpen ? <CloseIcon size={18} /> : <MenuIcon size={18} />}
           </button>
-
-          <a
-            href={venueData.complex.directions.googleMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-primary-cta="true"
-            className="btn-tactile btn-primary-light hidden text-sm md:inline-flex"
-          >
-            <NavigationIcon size={16} />
-            <span>{copy.nav.openMaps}</span>
-          </a>
         </div>
       </div>
 
@@ -196,16 +209,13 @@ export function Header({
             ))}
           </ul>
 
-          <div className="mt-2 pt-2 border-t border-[var(--border-hairline)] space-y-2">
+          <div className="mt-2 space-y-2 border-t border-[var(--border-hairline)] pt-2">
             <a
-              href={venueData.complex.directions.googleMapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              href="#dat-ban"
               onClick={() => setMobileMenuOpen(false)}
               className="btn-tactile btn-primary-light flex min-h-[44px] w-full text-sm"
             >
-              <NavigationIcon size={16} />
-              <span>{copy.hero.secondaryCta}</span>
+              <span>{copy.nav.bookTable}</span>
             </a>
 
             <div className="grid grid-cols-1 gap-1.5 pt-1">

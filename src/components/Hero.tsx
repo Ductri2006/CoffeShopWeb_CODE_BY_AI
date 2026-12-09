@@ -2,11 +2,26 @@ import venueJson from '@data/venue.json';
 import { getCopy } from '../i18n/copy.ts';
 import { formatHourRange } from '../lib/formatters.ts';
 import type { Locale, StatusCopy } from '../types/content.ts';
-import type { BrandLiveStatus, ComplexLiveStatus, VenueData } from '../types/data.ts';
-import { ArrowRightIcon, ClockIcon, MapPinIcon, NavigationIcon } from './Icons.tsx';
+import type {
+  BrandLiveStatus,
+  ComplexLiveStatus,
+  VenueData,
+} from '../types/data.ts';
+import {
+  ArrowRightIcon,
+  ClockIcon,
+  MapPinIcon,
+  NavigationIcon,
+  PhoneIcon,
+} from './Icons.tsx';
 import { ResponsiveImage } from './ResponsiveImage.tsx';
 
 const venueData: VenueData = venueJson;
+
+export interface HeroProps {
+  locale: Locale;
+  status: ComplexLiveStatus;
+}
 
 function getDotClassName(state: BrandLiveStatus['state']): string {
   if (state === 'open') {
@@ -18,7 +33,10 @@ function getDotClassName(state: BrandLiveStatus['state']): string {
   return 'bg-[rgba(244,247,242,0.35)]';
 }
 
-function getStatusDetail(brandStatus: BrandLiveStatus, statusCopy: StatusCopy): {
+function getStatusDetail(
+  brandStatus: BrandLiveStatus,
+  statusCopy: StatusCopy,
+): {
   label: string;
   detail: string;
 } {
@@ -46,13 +64,7 @@ function getStatusDetail(brandStatus: BrandLiveStatus, statusCopy: StatusCopy): 
   }
 }
 
-export function Hero({
-  locale,
-  status,
-}: {
-  locale: Locale;
-  status: ComplexLiveStatus;
-}) {
+export function Hero({ locale, status }: HeroProps) {
   const copy = getCopy(locale);
   const kitchens: Array<{
     key: 'phuong_cac' | 'papaxot_garden';
@@ -71,6 +83,17 @@ export function Hero({
     },
   ];
 
+  const phuongCacPhone = venueData.brands.phuong_cac.phone;
+  const papaxotPhone = venueData.brands.papaxot_garden.phone;
+  const papaxotBranchDisplay =
+    papaxotPhone.branchDisplay ?? papaxotPhone.display;
+  const papaxotBranchTel = papaxotPhone.branchTel ?? papaxotPhone.tel;
+
+  const secondaryCoffeeAlt =
+    locale === 'vi'
+      ? 'Hai ly cà phê đá Phượng Các đặt trên bàn gỗ sân vườn 213A'
+      : 'Two iced coffees from Phượng Các on a garden timber table at 213A';
+
   return (
     <section
       id="top"
@@ -78,18 +101,58 @@ export function Hero({
       aria-labelledby="hero-heading"
       className="bg-[var(--bg-ground)]"
     >
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 md:py-12 lg:py-14">
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:items-center lg:gap-10">
-          <div className="lg:col-span-5">
+      <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6 md:py-11 lg:px-8 lg:py-14">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+          <div className="lg:col-span-6">
+            <div className="grid grid-cols-12 items-stretch gap-2.5 sm:gap-3">
+              <div className="photo-frame hero-photo-settle col-span-8 aspect-[4/3]">
+                <ResponsiveImage
+                  src="/images/koi-pond-deck.jpg"
+                  width={1600}
+                  height={1200}
+                  sizes="(min-width: 1280px) 420px, (min-width: 1024px) 34vw, 62vw"
+                  alt={copy.hero.photoAlt}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="sync"
+                  pictureClassName="block h-full w-full"
+                  className="photo-frame__img"
+                />
+              </div>
+
+              <div className="photo-frame hero-photo-settle col-span-4 aspect-[3/4] sm:aspect-auto">
+                <ResponsiveImage
+                  src="/images/drinks/pc-iced-coffee-duo.jpg"
+                  width={1400}
+                  height={1867}
+                  sizes="(min-width: 1024px) 220px, 40vw"
+                  alt={secondaryCoffeeAlt}
+                  loading="eager"
+                  decoding="async"
+                  pictureClassName="block h-full w-full"
+                  className="photo-frame__img"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6">
+            <p className="text-xs font-semibold tracking-wide text-[var(--ink-secondary)] uppercase">
+              {copy.hero.eyebrow}
+            </p>
+
             <h1
               id="hero-heading"
-              className="hero-enter font-display text-[clamp(2rem,3.6vw,3rem)] font-semibold text-[var(--ink-primary)]"
+              className="hero-enter mt-2.5 font-display text-[clamp(1.9rem,3.5vw,2.85rem)] font-semibold text-[var(--ink-primary)]"
             >
               {copy.hero.headline}
             </h1>
 
             <p className="mt-4 inline-flex items-center gap-2 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink-primary)]">
-              <MapPinIcon size={15} className="shrink-0 text-[var(--ink-secondary)]" />
+              <MapPinIcon
+                size={15}
+                className="shrink-0 text-[var(--ink-secondary)]"
+              />
               <span>{copy.hero.addressLabel}</span>
             </p>
 
@@ -97,10 +160,41 @@ export function Hero({
               {copy.hero.lead}
             </p>
 
+            <div id="hero-cta" className="mt-6 flex flex-wrap gap-2.5 sm:gap-3">
+              <a
+                href="#thuc-don"
+                data-primary-cta="true"
+                className="btn-tactile btn-primary-light btn-arrow min-h-[44px] text-sm"
+              >
+                <span>{copy.hero.primaryCta}</span>
+                <ArrowRightIcon size={16} className="btn-arrow__icon" />
+              </a>
+
+              <a
+                href="#dat-ban"
+                className="btn-tactile btn-secondary-light min-h-[44px] text-sm"
+              >
+                <span>{copy.hero.bookingCta}</span>
+              </a>
+
+              <a
+                href={venueData.complex.directions.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-tactile btn-secondary-light min-h-[44px] text-sm"
+              >
+                <NavigationIcon size={15} />
+                <span>{copy.hero.secondaryCta}</span>
+              </a>
+            </div>
+
             <div className="surface-deep mt-6 rounded-[3px] border border-[var(--border-deep-hairline)] bg-[var(--surface-deep)] p-4 text-[var(--ink-on-deep)]">
               <div className="flex items-center justify-between gap-2 border-b border-[var(--border-deep-hairline)] pb-2.5 text-xs text-[var(--ink-on-deep-muted)]">
                 <span className="inline-flex items-center gap-1.5 font-medium">
-                  <ClockIcon size={14} className="text-[var(--accent-luminous)]" />
+                  <ClockIcon
+                    size={14}
+                    className="text-[var(--accent-luminous)]"
+                  />
                   <span>{copy.status.localClockPrefix}</span>
                 </span>
                 <span className="tabular font-semibold text-[var(--ink-on-deep)]">
@@ -108,7 +202,7 @@ export function Hero({
                 </span>
               </div>
 
-              <ul className="mt-3 space-y-2.5">
+              <ul className="mt-3 space-y-2">
                 {kitchens.map((kitchen) => {
                   const info = getStatusDetail(kitchen.live, copy.status);
                   const hoursRange = formatHourRange(
@@ -156,8 +250,8 @@ export function Hero({
                 })}
               </ul>
 
-              {status.isTuesday && (
-                <div className="mt-3 border-t border-[var(--border-deep-hairline)] pt-3 text-xs leading-relaxed">
+              {status.isTuesday ? (
+                <div className="mt-3 border-t border-[var(--border-deep-hairline)] pt-2.5 text-xs leading-relaxed">
                   <p className="font-semibold text-[var(--accent-luminous)]">
                     {copy.status.tuesdayBannerTitle}
                   </p>
@@ -165,44 +259,42 @@ export function Hero({
                     {copy.status.tuesdayBannerBody}
                   </p>
                 </div>
-              )}
-            </div>
+              ) : null}
 
-            <div id="hero-cta" className="mt-6 flex flex-wrap gap-3">
-              <a
-                href={venueData.complex.directions.googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-primary-cta="true"
-                className="btn-tactile btn-primary-light btn-arrow text-sm"
-              >
-                <NavigationIcon size={16} />
-                <span>{copy.hero.secondaryCta}</span>
-                <ArrowRightIcon size={16} className="btn-arrow__icon" />
-              </a>
+              <div className="mt-3 border-t border-[var(--border-deep-hairline)] pt-3">
+                <p className="text-[11px] font-medium tracking-wide text-[var(--ink-on-deep-muted)] uppercase">
+                  {copy.hero.phoneBarLabel}
+                </p>
+                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <a
+                    href={`tel:${phuongCacPhone.tel}`}
+                    className="btn-tactile btn-secondary-deep min-h-[44px] w-full justify-between px-3 text-xs font-semibold"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <PhoneIcon
+                        size={14}
+                        className="text-[var(--accent-luminous)]"
+                      />
+                      <span>Phượng Các</span>
+                    </span>
+                    <span className="tabular">{phuongCacPhone.display}</span>
+                  </a>
 
-              <a
-                href="#thuc-don"
-                className="btn-tactile btn-secondary-light btn-arrow text-sm"
-              >
-                <span>{copy.hero.primaryCta}</span>
-                <ArrowRightIcon size={16} className="btn-arrow__icon" />
-              </a>
-            </div>
-          </div>
-
-          <div className="lg:col-span-7">
-            <div className="photo-frame hero-photo-settle aspect-[4/3]">
-              <ResponsiveImage
-                src="/images/koi-pond-deck.jpg"
-                sizes="(min-width: 1280px) 640px, (min-width: 1024px) 55vw, calc(100vw - 2rem)"
-                alt={copy.hero.photoAlt}
-                loading="eager"
-                fetchPriority="high"
-                decoding="sync"
-                pictureClassName="block h-full w-full"
-                className="photo-frame__img"
-              />
+                  <a
+                    href={`tel:${papaxotBranchTel}`}
+                    className="btn-tactile btn-secondary-deep min-h-[44px] w-full justify-between px-3 text-xs font-semibold"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <PhoneIcon
+                        size={14}
+                        className="text-[var(--accent-luminous)]"
+                      />
+                      <span>Papaxốt 213A</span>
+                    </span>
+                    <span className="tabular">{papaxotBranchDisplay}</span>
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
         </div>
