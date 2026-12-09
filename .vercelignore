@@ -10,6 +10,7 @@ tests
 AGENTS.md
 DESIGN.md
 RESEARCH.md
+README.md
 scripts/optimize_images.py
 scripts/verify_site.py
 public/images/logo-phuong-cac-source.png
