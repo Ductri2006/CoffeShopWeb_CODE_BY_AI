@@ -106,7 +106,7 @@ export function Header({
 
         <nav
           aria-label={locale === 'vi' ? 'Điều hướng chính' : 'Primary navigation'}
-          className="hidden items-center gap-5 lg:gap-7 md:flex"
+          className="hidden items-center gap-6 lg:flex xl:gap-7"
         >
           {navLinks.map((item) => (
             <a
@@ -170,7 +170,7 @@ export function Header({
           <a
             href="#dat-ban"
             data-primary-cta="true"
-            className="btn-tactile btn-primary-light hidden min-h-[44px] whitespace-nowrap text-sm md:inline-flex"
+            className="btn-tactile btn-primary-light hidden min-h-[44px] whitespace-nowrap text-sm lg:inline-flex"
           >
             <span>{copy.nav.bookTable}</span>
           </a>
@@ -182,7 +182,7 @@ export function Header({
             aria-controls={drawerId}
             aria-label={mobileMenuOpen ? copy.nav.closeMenu : copy.nav.openMenu}
             onClick={() => setMobileMenuOpen((open) => !open)}
-            className="btn-tactile btn-tactile-compact btn-secondary-light inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[3px] p-0 md:hidden"
+            className="btn-tactile btn-tactile-compact btn-secondary-light inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[3px] p-0 lg:hidden"
           >
             {mobileMenuOpen ? <CloseIcon size={18} /> : <MenuIcon size={18} />}
           </button>
@@ -193,7 +193,7 @@ export function Header({
         <nav
           id={drawerId}
           aria-label={locale === 'vi' ? 'Điều hướng di động' : 'Mobile navigation'}
-          className="border-b border-[var(--border-hairline)] bg-[var(--bg-ground)] px-4 py-3 shadow-sm md:hidden"
+          className="border-b border-[var(--border-hairline)] bg-[var(--bg-ground)] px-4 py-3 shadow-sm lg:hidden"
         >
           <ul className="divide-y divide-[var(--border-hairline)]">
             {navLinks.map((item) => (
