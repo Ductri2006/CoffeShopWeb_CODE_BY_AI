@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { getCopy } from '../i18n/copy.ts';
 import {
   formatHourRange,
-  formatRatingScore,
   pickLocale,
 } from '../lib/formatters.ts';
 import type { Locale } from '../types/content.ts';
@@ -12,6 +11,7 @@ import type {
   ComplexLiveStatus,
   VenueData,
 } from '../types/data.ts';
+import { BookingForm } from './BookingForm.tsx';
 import {
   ArrowUpRightIcon,
   CheckIcon,
@@ -20,9 +20,14 @@ import {
   MapPinIcon,
   NavigationIcon,
   PhoneIcon,
-  StarIcon,
 } from './Icons.tsx';
 import { ResponsiveImage } from './ResponsiveImage.tsx';
+
+export interface VisitSectionProps {
+  locale: Locale;
+  status: ComplexLiveStatus;
+  venue: VenueData;
+}
 
 type VisitMediaTab = 'entrance' | 'map';
 
@@ -48,7 +53,10 @@ function getStatusPresentation(
     };
   }
 
-  if (brandStatus.state === 'opening_soon' || brandStatus.state === 'closing_soon') {
+  if (
+    brandStatus.state === 'opening_soon' ||
+    brandStatus.state === 'closing_soon'
+  ) {
     return {
       label: labels[brandStatus.state],
       dotClass: 'bg-[var(--ink-on-deep)]',
@@ -84,15 +92,7 @@ function fallbackCopyText(text: string): boolean {
   return ok;
 }
 
-export function VisitSection({
-  locale,
-  status,
-  venue,
-}: {
-  locale: Locale;
-  status: ComplexLiveStatus;
-  venue: VenueData;
-}) {
+export function VisitSection({ locale, status, venue }: VisitSectionProps) {
   const copy = getCopy(locale);
   const [copied, setCopied] = useState(false);
   const [activeMedia, setActiveMedia] = useState<VisitMediaTab>('entrance');
@@ -124,7 +124,7 @@ export function VisitSection({
     ...(papaxot.phone.branchDisplay && papaxot.phone.branchTel
       ? [
           {
-            label: 'Papaxốt Garden 213A',
+            label: copy.visit.branchPhoneLabel,
             display: papaxot.phone.branchDisplay,
             tel: papaxot.phone.branchTel,
           },
@@ -134,19 +134,6 @@ export function VisitSection({
       label: copy.visit.hotlineLabel,
       display: papaxot.phone.display,
       tel: papaxot.phone.tel,
-    },
-  ];
-
-  const ratingEntries = [
-    {
-      brandName: phuongCac.name,
-      rating: phuongCac.rating,
-      url: venue.complex.directions.googleMapsPlacePhuongCac,
-    },
-    {
-      brandName: papaxot.name,
-      rating: papaxot.rating,
-      url: venue.complex.directions.googleMapsPlacePapaxot,
     },
   ];
 
@@ -179,39 +166,51 @@ export function VisitSection({
 
   return (
     <section
-      id="chi-duong"
+      id="dat-ban"
       data-surface="deep"
       aria-labelledby="visit-heading"
-      className="surface-deep bg-[var(--surface-deep)] text-[var(--ink-on-deep)] py-16 md:py-24"
+      className="surface-deep bg-[var(--surface-deep)] py-16 text-[var(--ink-on-deep)] md:py-24"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <h2
-          id="visit-heading"
-          className="text-lg sm:text-xl font-medium tracking-[-0.01em] text-[var(--ink-on-deep-muted)]"
-        >
-          {copy.visit.heading}
-        </h2>
+        <div className="border-b border-[var(--border-deep-hairline)] pb-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--accent-luminous)]">
+            {copy.visit.eyebrow}
+          </p>
+          <h2
+            id="visit-heading"
+            className="mt-2 font-display text-[clamp(1.75rem,3.6vw,3rem)] font-semibold leading-[1.12] tracking-[-0.02em] text-[var(--ink-on-deep)]"
+          >
+            {copy.visit.heading}
+          </h2>
+        </div>
 
-        <a
-          href={venue.complex.directions.googleMapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-display mt-3 block w-fit pb-1 text-[clamp(2.25rem,5.4vw,5rem)] leading-[1.06] tracking-[-0.02em] text-[var(--ink-on-deep)] border-b border-[var(--accent-luminous)]/50 hover:text-[var(--accent-luminous)] hover:border-[var(--accent-luminous)] transition-colors duration-150"
-        >
-          {venue.complex.address.street}
-        </a>
+        <div className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-10">
+          {/* Left / Top column: Table Booking Form */}
+          <div className="lg:col-span-6">
+            <BookingForm locale={locale} venue={venue} />
+          </div>
 
-        <div className="mt-10 grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* Left column: Address, 1-tap actions, dual hours, direct phones, parking & ratings */}
-          <div className="lg:col-span-7 space-y-7">
+          {/* Right column: Visit, Address, Hours, Phones & Map/Photo toggle */}
+          <div id="chi-duong" className="scroll-mt-24 space-y-7 lg:col-span-6">
             <div className="space-y-2">
-              <p className="text-base sm:text-lg font-medium text-[var(--ink-on-deep)]">
+              <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ink-on-deep-muted)]">
+                {copy.visit.addressHeading}
+              </p>
+              <a
+                href={venue.complex.directions.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-display inline-flex min-h-[44px] max-w-full items-center break-words border-b border-[var(--accent-luminous)]/50 pb-1 text-[clamp(1.65rem,3vw,2.45rem)] leading-[1.15] tracking-[-0.015em] text-[var(--ink-on-deep)] transition-colors duration-150 hover:border-[var(--accent-luminous)] hover:text-[var(--accent-luminous)]"
+              >
+                {venue.complex.address.street}
+              </a>
+              <p className="text-base font-medium text-[var(--ink-on-deep)]">
                 {pickLocale(venue.complex.address.wardCurrent, locale)}
               </p>
               <p className="text-sm text-[var(--ink-on-deep-muted)]">
                 {pickLocale(venue.complex.address.wardLegacyNote, locale)}
               </p>
-              <p className="text-xs sm:text-sm text-[var(--ink-on-deep-muted)] tabular">
+              <p className="tabular text-xs text-[var(--ink-on-deep-muted)] sm:text-sm">
                 {copy.visit.plusCodeLabel}: {venue.complex.address.plusCode}
               </p>
             </div>
@@ -221,7 +220,7 @@ export function VisitSection({
                 href={venue.complex.directions.googleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-tactile btn-primary-deep btn-arrow min-h-[48px]"
+                className="btn-tactile btn-primary-deep btn-arrow min-h-[48px] text-sm"
               >
                 <NavigationIcon size={18} />
                 <span>{copy.visit.googleMapsBtn}</span>
@@ -232,7 +231,7 @@ export function VisitSection({
                 href={venue.complex.directions.appleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-tactile btn-secondary-deep min-h-[48px]"
+                className="btn-tactile btn-secondary-deep min-h-[48px] text-sm"
               >
                 <MapPinIcon size={18} />
                 <span>{copy.visit.appleMapsBtn}</span>
@@ -242,14 +241,14 @@ export function VisitSection({
                 type="button"
                 onClick={handleCopyAddress}
                 aria-pressed={copied}
-                className="btn-tactile btn-secondary-deep min-h-[48px]"
+                className="btn-tactile btn-secondary-deep min-h-[48px] text-sm"
               >
                 <span className="copy-swap-stack grid items-center">
                   <span
                     aria-hidden={copied}
                     className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition-[opacity,filter] duration-150 motion-reduce:transition-none ${
                       copied
-                        ? 'opacity-0 blur-[2px] pointer-events-none select-none'
+                        ? 'pointer-events-none select-none opacity-0 blur-[2px]'
                         : 'opacity-100 blur-0'
                     }`}
                   >
@@ -261,7 +260,7 @@ export function VisitSection({
                     className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-2 text-[var(--accent-luminous)] transition-[opacity,filter] duration-150 motion-reduce:transition-none ${
                       copied
                         ? 'opacity-100 blur-0'
-                        : 'opacity-0 blur-[2px] pointer-events-none select-none'
+                        : 'pointer-events-none select-none opacity-0 blur-[2px]'
                     }`}
                   >
                     <CheckIcon size={17} />
@@ -275,8 +274,8 @@ export function VisitSection({
               </span>
             </div>
 
-            {/* 2-col Fact Block: Hours + Direct Phones */}
-            <div className="border-t border-[var(--border-deep-hairline)] pt-6 grid sm:grid-cols-2 gap-6">
+            {/* Hours + Direct Phones */}
+            <div className="grid gap-6 border-t border-[var(--border-deep-hairline)] pt-6 sm:grid-cols-2">
               <div>
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-on-deep-muted)]">
                   <ClockIcon size={16} />
@@ -289,12 +288,15 @@ export function VisitSection({
                       <p className="text-sm font-medium text-[var(--ink-on-deep)]">
                         {phuongCac.name}
                       </p>
-                      <p className="text-sm text-[var(--ink-on-deep-muted)] tabular">
-                        {formatHourRange(phuongCac.hours.open, phuongCac.hours.close)}
+                      <p className="tabular text-sm text-[var(--ink-on-deep-muted)]">
+                        {formatHourRange(
+                          phuongCac.hours.open,
+                          phuongCac.hours.close,
+                        )}
                       </p>
                     </div>
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-[3px] border border-[var(--border-deep-hairline)] bg-[var(--surface-deep-raised)] px-2.5 py-1 text-xs font-medium shrink-0 ${phuongCacStatus.textClass}`}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-[3px] border border-[var(--border-deep-hairline)] bg-[var(--surface-deep-raised)] px-2.5 py-1 text-xs font-medium ${phuongCacStatus.textClass}`}
                     >
                       <span
                         aria-hidden="true"
@@ -309,12 +311,12 @@ export function VisitSection({
                       <p className="text-sm font-medium text-[var(--ink-on-deep)]">
                         {papaxot.name}
                       </p>
-                      <p className="text-sm text-[var(--ink-on-deep-muted)] tabular">
+                      <p className="tabular text-sm text-[var(--ink-on-deep-muted)]">
                         {formatHourRange(papaxot.hours.open, papaxot.hours.close)}
                       </p>
                     </div>
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-[3px] border border-[var(--border-deep-hairline)] bg-[var(--surface-deep-raised)] px-2.5 py-1 text-xs font-medium shrink-0 ${papaxotStatus.textClass}`}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-[3px] border border-[var(--border-deep-hairline)] bg-[var(--surface-deep-raised)] px-2.5 py-1 text-xs font-medium ${papaxotStatus.textClass}`}
                     >
                       <span
                         aria-hidden="true"
@@ -332,17 +334,17 @@ export function VisitSection({
                   <span>{copy.visit.phoneHeading}</span>
                 </h3>
 
-                <ul className="mt-2 space-y-2">
+                <ul className="mt-2 space-y-1.5">
                   {phoneRows.map((row) => (
                     <li key={row.tel}>
                       <a
                         href={`tel:${row.tel}`}
-                        className="group flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--border-deep-hairline)] text-sm text-[var(--ink-on-deep)] hover:text-[var(--accent-luminous)] transition-colors duration-150"
+                        className="group flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--border-deep-hairline)] text-sm text-[var(--ink-on-deep)] transition-colors duration-150 hover:text-[var(--accent-luminous)]"
                       >
-                        <span className="text-[var(--ink-on-deep-muted)] group-hover:text-[var(--ink-on-deep)] transition-colors duration-150">
+                        <span className="text-[var(--ink-on-deep-muted)] transition-colors duration-150 group-hover:text-[var(--ink-on-deep)]">
                           {row.label}
                         </span>
-                        <span className="font-semibold tabular shrink-0">
+                        <span className="tabular shrink-0 font-semibold">
                           {row.display}
                         </span>
                       </a>
@@ -352,126 +354,101 @@ export function VisitSection({
               </div>
             </div>
 
-            {/* Parking & Verified Public Ratings */}
-            <div className="border-t border-[var(--border-deep-hairline)] pt-5 space-y-3">
-              <p className="text-sm text-[var(--ink-on-deep-muted)]">
+            <div className="border-t border-[var(--border-deep-hairline)] pt-5">
+              <p className="text-sm leading-relaxed text-[var(--ink-on-deep-muted)]">
                 <span className="font-semibold text-[var(--ink-on-deep)]">
                   {copy.space.parkingLabel}:{' '}
                 </span>
                 {pickLocale(venue.complex.parking, locale)}
               </p>
-
-              <div className="space-y-1.5 text-sm text-[var(--ink-on-deep-muted)]">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-on-deep-muted)]">
-                  <StarIcon size={14} className="text-[var(--accent-luminous)]" />
-                  <span>{copy.visit.ratingLabel}</span>
-                </span>
-
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                  {ratingEntries.map((entry) => (
-                    <a
-                      key={entry.brandName}
-                      href={entry.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-[48px] items-center gap-1.5 text-[var(--ink-on-deep)] hover:text-[var(--accent-luminous)] transition-colors duration-150 tabular"
-                    >
-                      <span>{entry.brandName}</span>
-                      <span className="font-semibold text-[var(--accent-luminous)]">
-                        {formatRatingScore(entry.rating.score)}/5
-                      </span>
-                      <span className="text-[var(--ink-on-deep-muted)]">
-                        · {entry.rating.count} {copy.visit.reviewsUnit}
-                      </span>
-                      <ArrowUpRightIcon size={14} className="text-[var(--ink-on-deep-muted)]" />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right column: 2-tab Entrance Photo vs lazy Google Maps embed */}
-          <div className="lg:col-span-5">
-            <div
-              role="tablist"
-              aria-label={locale === 'vi' ? 'Chế độ xem vị trí' : 'Location view'}
-              className="mb-4 flex flex-wrap gap-2"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeMedia === 'entrance'}
-                onClick={() => setActiveMedia('entrance')}
-                className={`btn-tactile btn-tactile-compact min-h-[44px] text-sm ${
-                  activeMedia === 'entrance'
-                    ? 'btn-primary-deep'
-                    : 'btn-secondary-deep'
-                }`}
-              >
-                {locale === 'vi' ? 'Mặt tiền 213A' : '213A entrance'}
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeMedia === 'map'}
-                onClick={() => setActiveMedia('map')}
-                className={`btn-tactile btn-tactile-compact min-h-[44px] text-sm ${
-                  activeMedia === 'map'
-                    ? 'btn-primary-deep'
-                    : 'btn-secondary-deep'
-                }`}
-              >
-                {locale === 'vi' ? 'Bản đồ' : 'Map'}
-              </button>
             </div>
 
-            {activeMedia === 'entrance' ? (
-              <figure>
-                <div className="photo-frame aspect-[3/4] border-[var(--border-deep-hairline)] bg-[var(--surface-deep-raised)]">
-                  <ResponsiveImage
-                    src="/images/papaxot-exterior.jpg"
-                    sizes="(min-width: 1024px) 440px, calc(100vw - 2rem)"
-                    alt={
-                      locale === 'vi'
-                        ? 'Mặt tiền cổng 213A Nam Kỳ Khởi Nghĩa dẫn vào khuôn viên Cafe Phượng Các và Papaxốt Garden'
-                        : 'Entrance gate at 213A Nam Ky Khoi Nghia leading into Cafe Phượng Các and Papaxốt Garden'
-                    }
-                    loading="lazy"
-                    decoding="async"
-                    pictureClassName="block h-full w-full"
-                    className="photo-frame__img"
-                  />
-                </div>
-                <figcaption className="mt-3 text-xs sm:text-sm text-[var(--ink-on-deep-muted)]">
-                  {locale === 'vi'
-                    ? 'Lối vào 213A Nam Kỳ Khởi Nghĩa dùng chung cho cả Phượng Các và Papaxốt Garden.'
-                    : 'Shared 213A Nam Ky Khoi Nghia gate leading to both Phượng Các and Papaxốt Garden.'}
-                </figcaption>
-              </figure>
-            ) : (
-              <div>
-                <div className="aspect-[3/4] sm:aspect-[4/3] lg:aspect-[3/4] w-full overflow-hidden rounded-[3px] border border-[var(--border-deep-hairline)] bg-[var(--surface-deep-raised)]">
-                  <iframe
-                    title={copy.visit.mapTitle}
-                    src={mapEmbedUrl}
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    className="h-full w-full border-0"
-                  />
-                </div>
-                <a
-                  href={venue.complex.directions.googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-sm text-[var(--ink-on-deep-muted)] hover:text-[var(--accent-luminous)] underline underline-offset-4 transition-colors duration-150"
+            {/* Interactive toggle between papaxot-exterior photo & Google Maps iframe embed */}
+            <div className="border-t border-[var(--border-deep-hairline)] pt-6">
+              <div
+                role="tablist"
+                aria-label={
+                  locale === 'vi' ? 'Chế độ xem vị trí' : 'Location view'
+                }
+                className="mb-4 flex flex-wrap gap-2"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeMedia === 'entrance'}
+                  onClick={() => setActiveMedia('entrance')}
+                  className={`btn-tactile btn-tactile-compact min-h-[44px] text-sm ${
+                    activeMedia === 'entrance'
+                      ? 'btn-primary-deep'
+                      : 'btn-secondary-deep'
+                  }`}
                 >
-                  <span>{copy.visit.mapFallbackLink}</span>
-                  <ArrowUpRightIcon size={15} />
-                </a>
+                  {locale === 'vi' ? 'Mặt tiền 213A' : '213A entrance'}
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeMedia === 'map'}
+                  onClick={() => setActiveMedia('map')}
+                  className={`btn-tactile btn-tactile-compact min-h-[44px] text-sm ${
+                    activeMedia === 'map'
+                      ? 'btn-primary-deep'
+                      : 'btn-secondary-deep'
+                  }`}
+                >
+                  {locale === 'vi' ? 'Bản đồ' : 'Map'}
+                </button>
               </div>
-            )}
+
+              {activeMedia === 'entrance' ? (
+                <figure>
+                  <div className="photo-frame aspect-[4/3] border-[var(--border-deep-hairline)] bg-[var(--surface-deep-raised)]">
+                    <ResponsiveImage
+                      src="/images/papaxot-exterior.jpg"
+                      width={1600}
+                      height={2133}
+                      sizes="(min-width: 1024px) 540px, calc(100vw - 2rem)"
+                      alt={
+                        locale === 'vi'
+                          ? 'Mặt tiền cổng 213A Nam Kỳ Khởi Nghĩa dẫn vào khuôn viên Cafe Phượng Các và Papaxốt Garden'
+                          : 'Entrance gate at 213A Nam Ky Khoi Nghia leading into Cafe Phượng Các and Papaxốt Garden'
+                      }
+                      loading="lazy"
+                      decoding="async"
+                      pictureClassName="block h-full w-full"
+                      className="photo-frame__img"
+                    />
+                  </div>
+                  <figcaption className="mt-2.5 text-xs text-[var(--ink-on-deep-muted)] sm:text-sm">
+                    {locale === 'vi'
+                      ? 'Lối vào 213A Nam Kỳ Khởi Nghĩa dùng chung cho cả Phượng Các và Papaxốt Garden.'
+                      : 'Shared 213A Nam Ky Khoi Nghia gate leading to both Phượng Các and Papaxốt Garden.'}
+                  </figcaption>
+                </figure>
+              ) : (
+                <div>
+                  <div className="aspect-[4/3] w-full overflow-hidden rounded-[3px] border border-[var(--border-deep-hairline)] bg-[var(--surface-deep-raised)]">
+                    <iframe
+                      title={copy.visit.mapTitle}
+                      src={mapEmbedUrl}
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                      className="h-full w-full border-0"
+                    />
+                  </div>
+                  <a
+                    href={venue.complex.directions.googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-sm text-[var(--ink-on-deep-muted)] underline underline-offset-4 transition-colors duration-150 hover:text-[var(--accent-luminous)]"
+                  >
+                    <span>{copy.visit.mapFallbackLink}</span>
+                    <ArrowUpRightIcon size={15} />
+                  </a>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
