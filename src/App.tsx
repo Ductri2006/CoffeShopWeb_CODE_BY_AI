@@ -199,7 +199,7 @@ export function App() {
             <div className="mx-auto max-w-md rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-6 text-center">
               <p className="text-sm font-medium text-[var(--ink-secondary)]">
                 {locale === 'vi'
-                  ? 'Đang tải cổng điều phối nhân viên...'
+                  ? 'Đang tải cổng điều phối nhân sự...'
                   : 'Loading staff dispatch console...'}
               </p>
             </div>

@@ -808,7 +808,7 @@ export function AdminDashboard({
         <div className="mx-auto max-w-md rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-6 text-center">
           <p className="text-sm font-medium text-[var(--ink-secondary)]">
             {locale === 'vi'
-              ? 'Đang kiểm tra phiên đăng nhập nhân viên...'
+              ? 'Đang kiểm tra phiên đăng nhập nhân sự...'
               : 'Checking staff session...'}
           </p>
         </div>
