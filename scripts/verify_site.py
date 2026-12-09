@@ -59,7 +59,8 @@ CURRENCY_DOLLAR_RE = re.compile(r"(?:\$\s*\d|\d\s*\$(?!\{))")
 CURRENCY_VND_RE = re.compile(r"\bVN[DĐ]\b", re.IGNORECASE)
 CURRENCY_K_PRICE_RE = re.compile(r"(?<![A-Za-z0-9_])\d+(?:[.,]\d+)?\s*k\b")
 ALLOWED_VND_PHRASE_RE = re.compile(
-    r"(?:tính bằng VNĐ|listed in VND)", re.IGNORECASE
+    r"(?:tính bằng VNĐ|listed in VND|Phí giao hàng \(VNĐ\)|Delivery fee \(VND\)|số tiền VNĐ|integer VND|số nguyên không âm \(VNĐ\)|non-negative integer \(VND\))",
+    re.IGNORECASE,
 )
 ALLOWED_PRICE_WITH_SPACE_RE = re.compile(r"\d\s+đ\b")
 
@@ -414,6 +415,28 @@ def check_dist_prerender_seo_crawl(root: Path) -> list[str]:
                     errors.append("dist/index.html: missing prerendered <h1> inside #root")
                 if not re.search(r"<main\b", root_slice, re.IGNORECASE):
                     errors.append("dist/index.html: missing prerendered <main> inside #root")
+                if not re.search(r"<header\b", root_slice, re.IGNORECASE):
+                    errors.append("dist/index.html: missing prerendered <header> inside #root")
+                if not re.search(r"<footer\b", root_slice, re.IGNORECASE):
+                    errors.append("dist/index.html: missing prerendered <footer> inside #root")
+                for section_id in (
+                    "top",
+                    "hinh-thuc",
+                    "mon-goi-y",
+                    "ghep-ban",
+                    "thuc-don",
+                    "khong-gian",
+                    "danh-gia",
+                    "dat-ban",
+                ):
+                    if not re.search(
+                        rf'\bid=["\']{re.escape(section_id)}["\']',
+                        root_slice,
+                        re.IGNORECASE,
+                    ):
+                        errors.append(
+                            f'dist/index.html: missing prerendered section id="{section_id}"'
+                        )
 
         if not re.search(
             r'<link\b[^>]*rel=["\']canonical["\']',
@@ -481,6 +504,44 @@ def check_responsive_perf_and_headers(root: Path) -> list[str]:
     if not manifest_path.is_file():
         return ["src/generated/imageManifest.ts: missing (run py -3 scripts/optimize_images.py)"]
 
+    menu_path = root / "data" / "menu.json"
+    if not menu_path.is_file():
+        errors.append("data/menu.json: missing")
+    else:
+        menu_data = json.loads(menu_path.read_text(encoding="utf-8"))
+        brands_by_id = {b.get("id"): b for b in menu_data.get("brands", [])}
+        pc_count = sum(
+            len(c.get("items", []))
+            for c in brands_by_id.get("phuong_cac", {}).get("categories", [])
+        )
+        px_count = sum(
+            len(c.get("items", []))
+            for c in brands_by_id.get("papaxot_garden", {}).get("categories", [])
+        )
+        posters_count = len(brands_by_id.get("papaxot_garden", {}).get("posters", []))
+        menu_images: set[str] = set()
+        for brand in menu_data.get("brands", []):
+            for poster in brand.get("posters", []):
+                if poster.get("image"):
+                    menu_images.add(poster["image"])
+            for cat in brand.get("categories", []):
+                if cat.get("image"):
+                    menu_images.add(cat["image"])
+                for item in cat.get("items", []):
+                    if item.get("image"):
+                        menu_images.add(item["image"])
+
+        if pc_count != 70 or px_count != 73 or (pc_count + px_count) != 143:
+            errors.append(
+                f"data/menu.json: expected 70 Phượng Các + 73 Papaxốt = 143 items, got {pc_count} + {px_count}"
+            )
+        if posters_count != 9:
+            errors.append(f"data/menu.json: expected 9 posters, got {posters_count}")
+        if len(menu_images) != 37:
+            errors.append(
+                f"data/menu.json: expected 37 unique images, got {len(menu_images)}"
+            )
+
     raw_ts = manifest_path.read_text(encoding="utf-8")
     m = re.search(
         r"export const IMAGE_MANIFEST[^=]*=\s*(\{.*\});",
@@ -491,6 +552,10 @@ def check_responsive_perf_and_headers(root: Path) -> list[str]:
         errors.append("src/generated/imageManifest.ts: could not parse IMAGE_MANIFEST JSON")
     else:
         manifest = json.loads(m.group(1))
+        if len(manifest) != 48:
+            errors.append(
+                f"src/generated/imageManifest.ts: expected 48 opt sets, got {len(manifest)}"
+            )
         for _key, entry in manifest.items():
             slug = entry["slug"]
             has_avif = bool(entry.get("hasAvif", False))
@@ -533,14 +598,33 @@ def check_responsive_perf_and_headers(root: Path) -> list[str]:
         img_tags = re.findall(r"<img\b[^>]*>", html_text, re.IGNORECASE)
         if not img_tags:
             errors.append("dist/index.html: no <img> tags found in prerendered HTML")
+        high_priority_count = 0
+        above_fold_eager_tokens = (
+            "logo-phuong-cac-dark",
+            "koi-pond-deck",
+            "pc-iced-coffee-duo",
+        )
         for idx, tag in enumerate(img_tags, start=1):
+            src_m = re.search(r'\bsrc=["\']([^"\']+)["\']', tag, re.IGNORECASE)
+            src_val = src_m.group(1) if src_m else "?"
             if not re.search(r'\bwidth=["\']\d+["\']', tag, re.IGNORECASE) or not re.search(
                 r'\bheight=["\']\d+["\']', tag, re.IGNORECASE
             ):
-                src_m = re.search(r'\bsrc=["\']([^"\']+)["\']', tag, re.IGNORECASE)
                 errors.append(
-                    f"dist/index.html: <img> #{idx} ({src_m.group(1) if src_m else '?'}) missing explicit width/height"
+                    f"dist/index.html: <img> #{idx} ({src_val}) missing explicit width/height"
                 )
+            if re.search(r'fetchpriority=["\']high["\']', tag, re.IGNORECASE):
+                high_priority_count += 1
+            if not any(tok in src_val for tok in above_fold_eager_tokens):
+                if not re.search(r'loading=["\']lazy["\']', tag, re.IGNORECASE):
+                    errors.append(
+                        f'dist/index.html: below-fold <img> #{idx} ({src_val}) must use loading="lazy"'
+                    )
+
+        if high_priority_count != 1:
+            errors.append(
+                f'dist/index.html: expected exactly 1 fetchpriority="high" hero <img>, found {high_priority_count}'
+            )
 
         hero_match = re.search(
             r'<img\b[^>]*src=["\'][^"\']*koi-pond-deck[^"\']*["\'][^>]*>',
@@ -563,8 +647,8 @@ def check_responsive_perf_and_headers(root: Path) -> list[str]:
         )
         if not garden_match:
             errors.append("dist/index.html: missing garden-seating <img>")
-        elif re.search(r'loading=["\']lazy["\']', garden_match.group(0), re.IGNORECASE):
-            errors.append('dist/index.html: garden-seating image must not use loading="lazy"')
+        elif not re.search(r'loading=["\']lazy["\']', garden_match.group(0), re.IGNORECASE):
+            errors.append('dist/index.html: garden-seating image must use loading="lazy"')
 
         footer_logo_match = re.search(
             r'<img\b[^>]*src=["\'][^"\']*logo-phuong-cac-light[^"\']*["\'][^>]*>',
@@ -610,20 +694,108 @@ def check_responsive_perf_and_headers(root: Path) -> list[str]:
                     f"dist/index.html: meta description length is {desc_len} chars (expected 120-160)"
                 )
 
+    assets_dir = dist_dir / "assets"
+    if not assets_dir.is_dir():
+        errors.append("dist/assets: directory missing")
+    else:
+        js_bundles = sorted(assets_dir.glob("*.js"))
+        if not js_bundles:
+            errors.append("dist/assets: no JS bundles found")
+        else:
+            forbidden_secrets = (
+                "ADMIN_PASSWORD_HASH",
+                "DATABASE_URL",
+                "SESSION_SECRET",
+                "scrypt$",
+            )
+            admin_chunks: list[Path] = []
+            entry_chunks: list[Path] = []
+            for js_file in js_bundles:
+                content = js_file.read_text(encoding="utf-8", errors="replace")
+                for secret_tok in forbidden_secrets:
+                    if secret_tok in content:
+                        errors.append(
+                            f"dist/assets/{js_file.name}: leaked secret/env token '{secret_tok}'"
+                        )
+                if js_file.name.startswith("AdminDashboard-"):
+                    admin_chunks.append(js_file)
+                elif js_file.name.startswith("index-"):
+                    entry_chunks.append(js_file)
+
+            if not admin_chunks:
+                errors.append(
+                    "dist/assets: missing lazy AdminDashboard-*.js code-split chunk"
+                )
+            else:
+                admin_text = admin_chunks[0].read_text(encoding="utf-8", errors="replace")
+                if "admin-login-heading" not in admin_text:
+                    errors.append(
+                        f"dist/assets/{admin_chunks[0].name}: missing AdminDashboard UI code"
+                    )
+                for entry_file in entry_chunks:
+                    entry_text = entry_file.read_text(encoding="utf-8", errors="replace")
+                    if (
+                        "admin-login-heading" in entry_text
+                        or "Checking staff session..." in entry_text
+                    ):
+                        errors.append(
+                            f"dist/assets/{entry_file.name}: AdminDashboard code leaked into main entry bundle"
+                        )
+
     vercel_path = root / "vercel.json"
     if not vercel_path.is_file():
         errors.append("vercel.json: missing")
     else:
         try:
             vcfg = json.loads(vercel_path.read_text(encoding="utf-8"))
+            headers_rules = vcfg.get("headers", [])
             header_keys = {
                 h.get("key")
-                for rule in vcfg.get("headers", [])
+                for rule in headers_rules
                 for h in rule.get("headers", [])
             }
-            for req_key in ("Content-Security-Policy", "X-Frame-Options"):
+            required_security_headers = (
+                "Content-Security-Policy",
+                "X-Frame-Options",
+                "X-Content-Type-Options",
+                "Referrer-Policy",
+                "Permissions-Policy",
+                "Strict-Transport-Security",
+                "Cross-Origin-Opener-Policy",
+            )
+            for req_key in required_security_headers:
                 if req_key not in header_keys:
                     errors.append(f"vercel.json: missing security header {req_key}")
+
+            api_rule = next(
+                (r for r in headers_rules if r.get("source") == "/api/(.*)"),
+                None,
+            )
+            if not api_rule:
+                errors.append('vercel.json: missing header rule for "/api/(.*)"')
+            else:
+                api_cc = next(
+                    (
+                        h.get("value", "")
+                        for h in api_rule.get("headers", [])
+                        if h.get("key") == "Cache-Control"
+                    ),
+                    "",
+                )
+                if "no-store" not in api_cc:
+                    errors.append(
+                        'vercel.json: "/api/(.*)" rule must set Cache-Control: no-store'
+                    )
+
+            rewrites = vcfg.get("rewrites", [])
+            has_admin_rewrite = any(
+                r.get("source") == "/admin" and r.get("destination") == "/index.html"
+                for r in rewrites
+            )
+            if not has_admin_rewrite:
+                errors.append(
+                    'vercel.json: missing SPA rewrite {"source": "/admin", "destination": "/index.html"}'
+                )
         except json.JSONDecodeError as exc:
             errors.append(f"vercel.json: invalid JSON ({exc})")
 

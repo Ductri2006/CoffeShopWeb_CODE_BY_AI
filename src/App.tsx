@@ -1,20 +1,47 @@
-import { useCallback, useEffect, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import menuJson from '@data/menu.json';
 import venueJson from '@data/venue.json';
+import { CartDrawer } from './components/CartDrawer.tsx';
+import { CartFloatingBar } from './components/CartFloatingBar.tsx';
+import { FeaturedDishesSection } from './components/FeaturedDishesSection.tsx';
 import { Footer } from './components/Footer.tsx';
 import { Header } from './components/Header.tsx';
 import { Hero } from './components/Hero.tsx';
 import { MenuSection } from './components/MenuSection.tsx';
-import { MobileActionBar } from './components/MobileActionBar.tsx';
 import {
   PairingStrip,
   type MenuJumpTarget,
 } from './components/PairingStrip.tsx';
+import { ReviewsSection } from './components/ReviewsSection.tsx';
+import { ServiceModeSection } from './components/ServiceModeSection.tsx';
 import { SpaceSection } from './components/SpaceSection.tsx';
 import { VisitSection } from './components/VisitSection.tsx';
+import { getCopy } from './i18n/copy.ts';
+import {
+  addToCart,
+  clearCart,
+  createEmptyCart,
+  getCartSummary,
+  loadCartFromStorage,
+  removeFromCart,
+  saveCartToStorage,
+  updateCartItemNote,
+  updateCartQty,
+} from './lib/cartStore.ts';
 import { getComplexLiveStatus } from './lib/venueStatus.ts';
+import type { CartLine, FulfillmentMode } from './types/commerce.ts';
 import type { Locale } from './types/content.ts';
 import type { ComplexLiveStatus, MenuData, VenueData } from './types/data.ts';
+
+const AdminDashboard = lazy(() => import('./components/AdminDashboard.tsx'));
 
 const venueData: VenueData = venueJson;
 const menuData: MenuData = menuJson;
@@ -36,11 +63,22 @@ const PAGE_DESCRIPTIONS: Record<Locale, string> = {
 
 export function App() {
   const [locale, setLocale] = useState<Locale>('vi');
+  // Always start false so Node SSR renders the public 9-section landing page and matches hydration.
+  const [isAdminRoute, setIsAdminRoute] = useState(false);
   const [status, setStatus] = useState<ComplexLiveStatus>(() =>
     getComplexLiveStatus(venueData, SSR_BASELINE_DATE),
   );
+  const [fulfillmentMode, setFulfillmentMode] =
+    useState<FulfillmentMode>('dine_in');
+  const [cartLines, setCartLines] = useState<CartLine[]>(() =>
+    createEmptyCart(),
+  );
+  const [isCartOpen, setIsCartOpen] = useState(false);
   const [jumpTarget, setJumpTarget] = useState<MenuJumpTarget | null>(null);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const hasHydratedCartRef = useRef(false);
+
+  const cartSummary = useMemo(() => getCartSummary(cartLines), [cartLines]);
 
   const clearJumpTarget = useCallback(() => {
     setJumpTarget(null);
@@ -55,7 +93,55 @@ export function App() {
     }
   }, []);
 
+  const handleSelectFulfillmentMode = useCallback((mode: FulfillmentMode) => {
+    setFulfillmentMode(mode);
+  }, []);
+
+  const scrollToMenu = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    const target = document.getElementById('thuc-don');
+    if (!target) return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({
+      behavior: reduced ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  }, []);
+
+  const handleAddToCart = useCallback((item: CartLine) => {
+    setCartLines((prev) => addToCart(prev, item, item.quantity));
+  }, []);
+
+  const handleAddPairingToCart = useCallback((items: CartLine[]) => {
+    setCartLines((prev) =>
+      items.reduce((acc, item) => addToCart(acc, item, item.quantity), prev),
+    );
+  }, []);
+
+  const handleUpdateQty = useCallback((itemId: string, qty: number) => {
+    setCartLines((prev) => updateCartQty(prev, itemId, qty));
+  }, []);
+
+  const handleUpdateNote = useCallback((itemId: string, note: string) => {
+    setCartLines((prev) => updateCartItemNote(prev, itemId, note));
+  }, []);
+
+  const handleRemoveLine = useCallback((itemId: string) => {
+    setCartLines((prev) => removeFromCart(prev, itemId));
+  }, []);
+
+  const handleClearCart = useCallback(() => {
+    setCartLines(clearCart());
+  }, []);
+
   useEffect(() => {
+    const pathname = window.location.pathname;
+    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+      setIsAdminRoute(true);
+    }
+
     try {
       const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
       if (saved === 'en') {
@@ -64,17 +150,37 @@ export function App() {
     } catch {
       // Ignore storage access errors (e.g., restricted or private mode)
     }
+
+    const loadedCart = loadCartFromStorage();
+    if (loadedCart.length > 0) {
+      setCartLines(loadedCart);
+    }
+    hasHydratedCartRef.current = true;
   }, []);
 
   useEffect(() => {
+    if (!hasHydratedCartRef.current) {
+      return;
+    }
+    saveCartToStorage(cartLines);
+  }, [cartLines]);
+
+  useEffect(() => {
     document.documentElement.lang = locale;
-    document.title = PAGE_TITLES[locale];
+    if (isAdminRoute) {
+      document.title = `${getCopy(locale).admin.pageTitle} — Phượng Các`;
+    } else {
+      document.title = PAGE_TITLES[locale];
+    }
     document
       .querySelector('meta[name="description"]')
       ?.setAttribute('content', PAGE_DESCRIPTIONS[locale]);
-  }, [locale]);
+  }, [locale, isAdminRoute]);
 
   useEffect(() => {
+    if (isAdminRoute) {
+      return undefined;
+    }
     setStatus(getComplexLiveStatus(venueData));
     const timerId = window.setInterval(() => {
       setStatus(getComplexLiveStatus(venueData));
@@ -83,39 +189,108 @@ export function App() {
     return () => {
       window.clearInterval(timerId);
     };
-  }, []);
+  }, [isAdminRoute]);
+
+  if (isAdminRoute) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[var(--bg-ground)] px-4 py-16 text-[var(--ink-primary)]">
+            <div className="mx-auto max-w-md rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-6 text-center">
+              <p className="text-sm font-medium text-[var(--ink-secondary)]">
+                {locale === 'vi'
+                  ? 'Đang tải cổng điều phối nhân viên...'
+                  : 'Loading staff dispatch console...'}
+              </p>
+            </div>
+          </div>
+        }
+      >
+        <AdminDashboard
+          locale={locale}
+          onLocaleChange={handleLocaleChange}
+        />
+      </Suspense>
+    );
+  }
 
   return (
-    <div
-      id="app-shell"
-      inert={isLightboxOpen || undefined}
-      className="min-h-screen bg-[var(--bg-ground)] text-[var(--ink-primary)]"
-    >
-      <Header locale={locale} onLocaleChange={handleLocaleChange} />
-
-      <main id="main-content" tabIndex={-1} className="outline-none">
-        <Hero locale={locale} status={status} />
-        <SpaceSection locale={locale} />
-        <PairingStrip
+    <>
+      <div
+        id="app-shell"
+        inert={isLightboxOpen || isCartOpen || undefined}
+        className={`min-h-screen bg-[var(--bg-ground)] text-[var(--ink-primary)] ${
+          cartLines.length > 0 ? 'pb-24 sm:pb-20' : ''
+        }`}
+      >
+        <Header
           locale={locale}
-          status={status}
-          menu={menuData}
-          onJumpToItem={setJumpTarget}
+          onLocaleChange={handleLocaleChange}
+          cartCount={cartSummary.totalCount}
+          onOpenCart={() => setIsCartOpen(true)}
         />
-        <MobileActionBar locale={locale} />
-        <MenuSection
-          locale={locale}
-          status={status}
-          menu={menuData}
-          jumpTarget={jumpTarget}
-          onClearJumpTarget={clearJumpTarget}
-          onLightboxOpenChange={setIsLightboxOpen}
-        />
-        <VisitSection locale={locale} status={status} venue={venueData} />
-      </main>
 
-      <Footer locale={locale} venue={venueData} />
-    </div>
+        <main id="main-content" tabIndex={-1} className="outline-none">
+          <Hero locale={locale} status={status} />
+          <ServiceModeSection
+            locale={locale}
+            fulfillmentMode={fulfillmentMode}
+            onSelectMode={handleSelectFulfillmentMode}
+            onJumpToMenu={scrollToMenu}
+          />
+          <FeaturedDishesSection
+            locale={locale}
+            cartLines={cartLines}
+            onAddToCart={handleAddToCart}
+            onUpdateQty={handleUpdateQty}
+            onSeeAllMenu={scrollToMenu}
+          />
+          <PairingStrip
+            locale={locale}
+            status={status}
+            menu={menuData}
+            onJumpToItem={setJumpTarget}
+            onAddPairingToCart={handleAddPairingToCart}
+          />
+          <MenuSection
+            locale={locale}
+            status={status}
+            menu={menuData}
+            jumpTarget={jumpTarget}
+            onClearJumpTarget={clearJumpTarget}
+            onLightboxOpenChange={setIsLightboxOpen}
+            cartLines={cartLines}
+            onAddToCart={handleAddToCart}
+            onUpdateQty={handleUpdateQty}
+          />
+          <SpaceSection locale={locale} />
+          <ReviewsSection locale={locale} venue={venueData} />
+          <VisitSection locale={locale} status={status} venue={venueData} />
+        </main>
+
+        <Footer locale={locale} venue={venueData} />
+
+        <CartFloatingBar
+          locale={locale}
+          cartLines={cartLines}
+          fulfillmentMode={fulfillmentMode}
+          onOpenCart={() => setIsCartOpen(true)}
+        />
+      </div>
+
+      <CartDrawer
+        locale={locale}
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        cartLines={cartLines}
+        fulfillmentMode={fulfillmentMode}
+        onFulfillmentModeChange={setFulfillmentMode}
+        onUpdateQty={handleUpdateQty}
+        onUpdateNote={handleUpdateNote}
+        onRemoveLine={handleRemoveLine}
+        onClearCart={handleClearCart}
+      />
+    </>
   );
 }
 
