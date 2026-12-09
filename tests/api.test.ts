@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { GET as vercelGet, POST as vercelPost } from '../api/[...path].ts';
+import { GET as vercelGet, POST as vercelPost } from '../api/index.ts';
 import { hashScryptPassword } from '../server/auth.ts';
 import { closeLocalDbForTests } from '../server/db.ts';
 import { handleApiRequest } from '../server/router.ts';
@@ -121,10 +121,19 @@ describe('Phuong Cac API (local SQLite store + Vercel handler)', () => {
     assert.equal(health.mode, 'sqlite');
     assert.equal(health.menuItems, 143);
 
-    // Also verify Vercel catch-all GET export works directly.
-    const vercelRes = await vercelGet(new Request('https://phuongcac.vn/api/health'));
+    // Also verify Vercel single-function GET and __path rewrite forwarding work directly.
+    const vercelRes = await vercelGet(new Request('https://phuongcac.me/api/health'));
     assert.equal(vercelRes.status, 200);
     assert.equal(vercelRes.headers.get('cache-control'), 'no-store');
+
+    const rewrittenRes = await vercelGet(
+      new Request('https://phuongcac.me/api/index?__path=health'),
+    );
+    assert.equal(rewrittenRes.status, 200);
+    assert.equal(rewrittenRes.headers.get('cache-control'), 'no-store');
+    const rewrittenBody = (await rewrittenRes.json()) as HealthResponse;
+    assert.equal(rewrittenBody.ok, true);
+    assert.equal(rewrittenBody.menuItems, 143);
   });
 
   it('validates bookings, rejects past Asia/Ho_Chi_Minh times, and enforces idempotency', async () => {

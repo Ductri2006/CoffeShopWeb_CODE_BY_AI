@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 import type {
   AdminBookingPatch,
@@ -192,11 +192,26 @@ const PG_DDL_STATEMENTS: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS idx_staff_users_username ON staff_users (username)`,
 ];
 
+type SQLInputValue = string | number | null | Uint8Array;
+
+interface SqliteStatementLike {
+  all: (...params: SQLInputValue[]) => unknown[];
+  run: (...params: SQLInputValue[]) => unknown;
+}
+
+interface SqliteDatabaseLike {
+  exec: (sql: string) => void;
+  prepare: (sql: string) => SqliteStatementLike;
+  close: () => void;
+}
+
+const require = createRequire(import.meta.url);
+
 let cachedSql: NeonQueryFunction<false, false> | null = null;
 let cachedDatabaseUrl: string | null = null;
 let pgSchemaReadyPromise: Promise<void> | null = null;
 
-let cachedSqliteDb: DatabaseSync | null = null;
+let cachedSqliteDb: SqliteDatabaseLike | null = null;
 let cachedSqlitePath: string | null = null;
 
 export function getBackendMode(): BackendMode {
@@ -239,7 +254,7 @@ async function getReadyPgSql(): Promise<NeonQueryFunction<false, false>> {
   return sql;
 }
 
-function getSqliteDb(): DatabaseSync {
+function getSqliteDb(): SqliteDatabaseLike {
   const rawPath = process.env.LOCAL_DB_PATH?.trim() || '.local-db/phuongcac.sqlite';
   const resolvedPath = path.resolve(rawPath);
 
@@ -252,7 +267,13 @@ function getSqliteDb(): DatabaseSync {
       }
     }
     mkdirSync(path.dirname(resolvedPath), { recursive: true });
-    const db = new DatabaseSync(resolvedPath, { timeout: 5000 });
+    const sqliteMod = require('node:sqlite') as {
+      DatabaseSync: new (
+        filePath: string,
+        options?: { timeout?: number },
+      ) => SqliteDatabaseLike;
+    };
+    const db = new sqliteMod.DatabaseSync(resolvedPath, { timeout: 5000 });
     db.exec('PRAGMA foreign_keys = ON;');
     db.exec('PRAGMA journal_mode = WAL;');
     for (const ddl of PG_DDL_STATEMENTS) {
