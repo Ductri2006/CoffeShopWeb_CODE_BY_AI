@@ -4,6 +4,27 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { COPY, getCopy } from '../src/i18n/copy.ts';
 import {
+  ApiClientError,
+  adminGetMe,
+  adminListBookings,
+  adminUpdateOrder,
+  createBooking,
+  createOrder,
+} from '../src/lib/apiClient.ts';
+import {
+  addToCart,
+  clearCart,
+  createEmptyCart,
+  createIdempotencyKey,
+  getCartSummary,
+  groupCartByKitchen,
+  loadCartFromStorage,
+  removeFromCart,
+  updateCartItemNote,
+  updateCartQty,
+} from '../src/lib/cartStore.ts';
+import { resolveFeaturedDishes } from '../src/lib/featuredDishes.ts';
+import {
   formatHourRange,
   formatRatingScore,
   formatVnd,
@@ -220,6 +241,308 @@ describe('i18n copy compliance', () => {
         !normalizedCopy.includes(normalizeVietnamese(phrase)),
         `Found banned cliche in VI copy: ${phrase}`,
       );
+    }
+  });
+
+  it('keeps full structural parity between VI and EN copy bundles without emojis or fabricated proof', () => {
+    const collectLeafPaths = (
+      node: unknown,
+      prefix = '',
+      out: Array<{ path: string; value: string }> = [],
+    ) => {
+      if (typeof node === 'string') {
+        out.push({ path: prefix, value: node });
+        return out;
+      }
+      if (node && typeof node === 'object' && !Array.isArray(node)) {
+        for (const [key, val] of Object.entries(node)) {
+          collectLeafPaths(val, prefix ? `${prefix}.${key}` : key, out);
+        }
+      }
+      return out;
+    };
+
+    const viLeaves = collectLeafPaths(COPY.vi);
+    const enLeaves = collectLeafPaths(COPY.en);
+
+    assert.deepEqual(
+      viLeaves.map((entry) => entry.path),
+      enLeaves.map((entry) => entry.path),
+      'VI and EN copy bundles must have identical key paths',
+    );
+
+    const emojiRegex = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+    for (const leaf of [...viLeaves, ...enLeaves]) {
+      assert.ok(leaf.value.trim().length > 0, `Empty copy string at ${leaf.path}`);
+      assert.ok(!emojiRegex.test(leaf.value), `Emoji found in copy at ${leaf.path}: ${leaf.value}`);
+      assert.ok(!leaf.value.includes('!'), `Exclamation mark found at ${leaf.path}`);
+    }
+
+    // New commerce/featured copy must not contain fabricated best-seller/retention claims
+    const newSectionsVi = normalizeVietnamese(
+      JSON.stringify({
+        serviceModes: COPY.vi.serviceModes,
+        featuredDishes: COPY.vi.featuredDishes,
+        reviews: COPY.vi.reviews,
+        bookingForm: COPY.vi.bookingForm,
+        cart: COPY.vi.cart,
+        admin: COPY.vi.admin,
+        footer: COPY.vi.footer,
+      }),
+    );
+    const newSectionsEn = JSON.stringify({
+      serviceModes: COPY.en.serviceModes,
+      featuredDishes: COPY.en.featuredDishes,
+      reviews: COPY.en.reviews,
+      bookingForm: COPY.en.bookingForm,
+      cart: COPY.en.cart,
+      admin: COPY.en.admin,
+      footer: COPY.en.footer,
+    }).toLowerCase();
+
+    for (const forbidden of ['ban chay', 'hanh trinh vi giac', 'nang tam trai nghiem', 'dam chim']) {
+      assert.ok(!newSectionsVi.includes(forbidden), `Forbidden phrase in VI commerce copy: ${forbidden}`);
+    }
+    for (const forbidden of ['best seller', 'most popular', 'visa', 'mastercard', 'credit card']) {
+      assert.ok(!newSectionsEn.includes(forbidden), `Forbidden phrase in EN commerce copy: ${forbidden}`);
+    }
+  });
+});
+
+describe('menu inventory and featuredDishes', () => {
+  it('preserves exact 70 Phượng Các + 73 Papaxốt = 143 items and 9 posters with canonical itemIds', () => {
+    const items = flattenMenuItems(menuData);
+    assert.equal(items.length, 143);
+
+    const pcCount = items.filter((entry) => entry.brandId === 'phuong_cac').length;
+    const pxCount = items.filter((entry) => entry.brandId === 'papaxot_garden').length;
+    assert.equal(pcCount, 70);
+    assert.equal(pxCount, 73);
+
+    const uniqueIds = new Set(items.map((entry) => entry.id));
+    assert.equal(uniqueIds.size, 143);
+
+    const papaxotBrand = menuData.brands.find((b) => b.id === 'papaxot_garden');
+    assert.equal(papaxotBrand?.posters?.length, 9);
+  });
+
+  it('resolves 6 real featured dishes (3 per brand) with verified photos and canonical itemIds', () => {
+    const featured = resolveFeaturedDishes(menuData);
+    assert.equal(featured.length, 6);
+
+    const pcFeatured = featured.filter((d) => d.brandId === 'phuong_cac');
+    const pxFeatured = featured.filter((d) => d.brandId === 'papaxot_garden');
+    assert.equal(pcFeatured.length, 3);
+    assert.equal(pxFeatured.length, 3);
+
+    const allItems = flattenMenuItems(menuData);
+    const byId = new Map(allItems.map((entry) => [entry.id, entry]));
+
+    for (const dish of featured) {
+      const canonical = byId.get(dish.itemId);
+      assert.ok(canonical, `Canonical itemId not found in menu: ${dish.itemId}`);
+      assert.equal(dish.brandId, canonical.brandId);
+      assert.equal(dish.categoryId, canonical.categoryId);
+      assert.equal(dish.name.vi, canonical.item.name.vi);
+      assert.equal(dish.price, canonical.item.price);
+      assert.ok(dish.image.startsWith('/images/'));
+      const imagePath = fileURLToPath(
+        new URL(`../public${dish.image}`, import.meta.url),
+      );
+      assert.ok(existsSync(imagePath), `Missing featured dish image: ${dish.image}`);
+    }
+  });
+});
+
+describe('cartStore', () => {
+  it('supports pure add, update quantity, note editing, removal, and clear operations', () => {
+    const featured = resolveFeaturedDishes(menuData);
+    const coffee = featured[0];
+    const skillet = featured[3];
+
+    let cart = createEmptyCart();
+    assert.deepEqual(cart, []);
+
+    cart = addToCart(cart, coffee, 2);
+    assert.equal(cart.length, 1);
+    assert.equal(cart[0].quantity, 2);
+    assert.equal(cart[0].unitPriceVnd, coffee.price);
+
+    // Adding same item increments quantity
+    cart = addToCart(cart, coffee, 1);
+    assert.equal(cart.length, 1);
+    assert.equal(cart[0].quantity, 3);
+
+    // Adding second item from other kitchen
+    cart = addToCart(cart, skillet, 1);
+    assert.equal(cart.length, 2);
+
+    // Update note & trim
+    cart = updateCartItemNote(cart, coffee.itemId, '  Ít đá  ');
+    assert.equal(cart[0].note, 'Ít đá');
+
+    // Update quantity -> 0 removes line
+    cart = updateCartQty(cart, coffee.itemId, 0);
+    assert.equal(cart.length, 1);
+    assert.equal(cart[0].itemId, skillet.itemId);
+
+    // Remove remaining item & clear
+    cart = removeFromCart(cart, skillet.itemId);
+    assert.equal(cart.length, 0);
+    assert.deepEqual(clearCart(), []);
+  });
+
+  it('groups dual-kitchen items cleanly and calculates accurate subtotals and summary', () => {
+    const featured = resolveFeaturedDishes(menuData);
+    const pc1 = featured[0]; // 65.000đ
+    const pc2 = featured[1]; // 59.000đ
+    const px1 = featured[3]; // 99.000đ
+
+    let cart = createEmptyCart();
+    cart = addToCart(cart, px1, 2);
+    cart = addToCart(cart, pc1, 1);
+    cart = addToCart(cart, pc2, 3);
+
+    const groups = groupCartByKitchen(cart);
+    assert.equal(groups.length, 2);
+    assert.equal(groups[0].brandId, 'phuong_cac');
+    assert.equal(groups[0].itemCount, 4);
+    assert.equal(groups[0].subtotalVnd, pc1.price + pc2.price * 3);
+
+    assert.equal(groups[1].brandId, 'papaxot_garden');
+    assert.equal(groups[1].itemCount, 2);
+    assert.equal(groups[1].subtotalVnd, px1.price * 2);
+
+    const summary = getCartSummary(cart);
+    assert.equal(summary.totalCount, 6);
+    assert.equal(summary.kitchenCount, 2);
+    assert.equal(
+      summary.subtotalVnd,
+      pc1.price + pc2.price * 3 + px1.price * 2,
+    );
+  });
+
+  it('generates idempotency keys and handles missing browser storage safely', () => {
+    const key1 = createIdempotencyKey();
+    const key2 = createIdempotencyKey();
+    assert.ok(key1.length >= 16);
+    assert.notEqual(key1, key2);
+    assert.deepEqual(loadCartFromStorage(), []);
+  });
+});
+
+describe('apiClient', () => {
+  it('sends Idempotency-Key and credentials on POST and throws typed ApiClientError on failure', async () => {
+    const originalFetch = globalThis.fetch;
+    const calls: Array<{ url: string; init: RequestInit | undefined }> = [];
+
+    try {
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        calls.push({ url: String(input), init });
+        return new Response(
+          JSON.stringify({
+            id: 'b-1',
+            bookingCode: 'PC-B-100001',
+            customerName: 'Minh Anh',
+            customerPhone: '0903123456',
+            zoneOrBrand: 'koi_pond_deck',
+            bookingDate: '2026-12-20',
+            bookingTime: '09:30',
+            guestCount: 2,
+            note: null,
+            status: 'pending_confirmation',
+            staffNote: null,
+            createdAt: '2026-12-09T00:00:00Z',
+            updatedAt: '2026-12-09T00:00:00Z',
+          }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } },
+        );
+      }) as typeof fetch;
+
+      const created = await createBooking(
+        {
+          customerName: 'Minh Anh',
+          customerPhone: '0903123456',
+          zoneOrBrand: 'koi_pond_deck',
+          bookingDate: '2026-12-20',
+          bookingTime: '09:30',
+          guestCount: 2,
+        },
+        'idem-key-test-1',
+      );
+      assert.equal(created.bookingCode, 'PC-B-100001');
+      assert.equal(calls[0].url, '/api/bookings');
+      assert.equal(calls[0].init?.credentials, 'same-origin');
+      assert.equal(
+        (calls[0].init?.headers as Record<string, string>)['Idempotency-Key'],
+        'idem-key-test-1',
+      );
+
+      // Verify HTTP 400/401/503 throws ApiClientError without swallowing
+      globalThis.fetch = (async () =>
+        new Response(
+          JSON.stringify({ error: 'UNAUTHORIZED', message: 'Login required' }),
+          { status: 401, headers: { 'Content-Type': 'application/json' } },
+        )) as typeof fetch;
+
+      await assert.rejects(
+        () => adminGetMe(),
+        (err: unknown) =>
+          err instanceof ApiClientError &&
+          err.status === 401 &&
+          err.code === 'UNAUTHORIZED' &&
+          err.message === 'Login required',
+      );
+
+      // Ensure query builder & order helpers are wired
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        calls.push({ url: String(input), init });
+        if (String(input).startsWith('/api/admin/bookings')) {
+          return new Response(JSON.stringify({ bookings: [] }), { status: 200 });
+        }
+        return new Response(
+          JSON.stringify({
+            id: 'o-1',
+            orderCode: 'PC-O-100001',
+            customerName: 'Nam',
+            customerPhone: '0903123456',
+            fulfillmentMode: 'delivery',
+            tableCode: null,
+            pickupTime: null,
+            deliveryAddress: '123 Le Loi, Q1',
+            note: null,
+            status: 'confirmed',
+            subtotalVnd: 65000,
+            deliveryFeeVnd: 20000,
+            deliveryFeeStatus: 'confirmed',
+            totalVnd: 85000,
+            staffNote: null,
+            kitchenTickets: [],
+            items: [],
+            createdAt: '2026-12-09T00:00:00Z',
+            updatedAt: '2026-12-09T00:00:00Z',
+          }),
+          { status: 200 },
+        );
+      }) as typeof fetch;
+
+      const list = await adminListBookings({ status: 'pending_confirmation', zone: 'all' });
+      assert.deepEqual(list, []);
+      assert.equal(calls[calls.length - 1].url, '/api/admin/bookings?status=pending_confirmation');
+
+      const patched = await adminUpdateOrder('o-1', { deliveryFeeVnd: 20000 });
+      assert.equal(patched.totalVnd, 85000);
+
+      const submittedOrder = await createOrder({
+        customerName: 'Nam',
+        customerPhone: '0903123456',
+        fulfillmentMode: 'delivery',
+        deliveryAddress: '123 Le Loi, Q1',
+        items: [{ itemId: 'phuong_cac:ca-phe-viet:0', quantity: 1 }],
+      });
+      assert.equal(submittedOrder.orderCode, 'PC-O-100001');
+    } finally {
+      globalThis.fetch = originalFetch;
     }
   });
 });

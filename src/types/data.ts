@@ -163,3 +163,12 @@ export interface ResolvedPairing {
   totalPrice: number;
   officialComboRef?: string;
 }
+
+export interface FeaturedDish {
+  itemId: string;
+  brandId: BrandKey;
+  categoryId: string;
+  name: LocalizedText;
+  price: number;
+  image: string;
+}
