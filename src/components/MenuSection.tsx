@@ -12,7 +12,9 @@ import {
   pickLocale,
   truncateDisplayQuery,
 } from '../lib/formatters.ts';
+import { MAX_CART_ITEM_QTY } from '../lib/cartStore.ts';
 import { flattenMenuItems, searchMenuItems } from '../lib/vietnameseSearch.ts';
+import type { CartLine } from '../types/commerce.ts';
 import type {
   BrandKey,
   Locale,
@@ -33,6 +35,8 @@ import {
   CoffeeIcon,
   FlameIcon,
   ImageIcon,
+  MinusIcon,
+  PlusIcon,
   SearchIcon,
   StarIcon,
   UtensilsIcon,
@@ -109,9 +113,21 @@ function isVerifiedVegetarianItem(item: MenuItem): boolean {
 }
 
 const KITCHEN_BADGE_LABEL: Record<BrandKey, string> = {
-  phuong_cac: 'Phượng Các',
+  phuong_cac: 'Phượng Các 1989',
   papaxot_garden: 'Papaxốt Garden',
 };
+
+export interface MenuSectionProps {
+  locale: Locale;
+  status: ComplexLiveStatus;
+  menu: MenuData;
+  jumpTarget: MenuJumpTarget | null;
+  onClearJumpTarget: () => void;
+  onLightboxOpenChange?: (isOpen: boolean) => void;
+  cartLines: readonly CartLine[];
+  onAddToCart: (item: CartLine) => void;
+  onUpdateQty: (itemId: string, qty: number) => void;
+}
 
 export function MenuSection({
   locale,
@@ -120,14 +136,10 @@ export function MenuSection({
   jumpTarget,
   onClearJumpTarget,
   onLightboxOpenChange,
-}: {
-  locale: Locale;
-  status: ComplexLiveStatus;
-  menu: MenuData;
-  jumpTarget: MenuJumpTarget | null;
-  onClearJumpTarget?: () => void;
-  onLightboxOpenChange: (open: boolean) => void;
-}) {
+  cartLines,
+  onAddToCart,
+  onUpdateQty,
+}: MenuSectionProps) {
   const copy = getCopy(locale);
   const searchInputId = useId();
 
@@ -220,6 +232,14 @@ export function MenuSection({
   const segRight = `${((tabs.length - 1 - Math.max(0, activeTabIndex)) / tabs.length) * 100}%`;
 
   const allFlattenedItems = useMemo(() => flattenMenuItems(menu), [menu]);
+
+  const cartQtyByItemId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const line of cartLines) {
+      map.set(line.itemId, line.quantity);
+    }
+    return map;
+  }, [cartLines]);
 
   const hasTextQuery = query.trim().length > 0;
   const isFiltering =
@@ -349,7 +369,7 @@ export function MenuSection({
 
   // Notify parent when lightbox opens or closes
   useEffect(() => {
-    onLightboxOpenChange(lightboxIndex !== null);
+    onLightboxOpenChange?.(lightboxIndex !== null);
   }, [lightboxIndex, onLightboxOpenChange]);
 
   // Handle jumpTarget from PairingStrip
@@ -380,7 +400,7 @@ export function MenuSection({
 
     const clearTimer = window.setTimeout(() => {
       setHighlightedItemKey((current) => (current === key ? null : current));
-      onClearJumpTarget?.();
+      onClearJumpTarget();
     }, 2600);
 
     return () => {
@@ -564,7 +584,7 @@ export function MenuSection({
     },
     {
       id: 'house_picks',
-      label: locale === 'vi' ? 'Món nổi bật' : 'House picks',
+      label: locale === 'vi' ? 'Gợi ý quán' : 'House picks',
       icon: <StarIcon size={15} />,
     },
     {
@@ -581,46 +601,76 @@ export function MenuSection({
 
   const renderTagBadge = (tag: string | undefined) => {
     if (!isMenuItemTag(tag)) return null;
-    const isSignature = tag === 'signature';
+    if (tag === 'promo') {
+      return (
+        <span className="inline-flex items-center rounded-[2px] bg-[#B85228] px-1.5 py-0.5 text-[11px] font-semibold text-[#F4F7F2]">
+          {copy.menu.tags.promo}
+        </span>
+      );
+    }
+    const label =
+      tag === 'signature'
+        ? copy.menu.tags.signature
+        : locale === 'vi'
+          ? 'Gợi ý quán'
+          : 'House pick';
     return (
-      <span
-        className={
-          isSignature
-            ? 'inline-flex items-center rounded-[2px] bg-[#CEE2C8] px-1.5 py-0.5 text-[11px] font-semibold text-[#123B37]'
-            : 'inline-flex items-center rounded-[2px] bg-[#B85228] px-1.5 py-0.5 text-[11px] font-semibold text-[#F4F7F2]'
-        }
-      >
-        {copy.menu.tags[tag]}
+      <span className="inline-flex items-center rounded-[2px] bg-[#CEE2C8] px-1.5 py-0.5 text-[11px] font-semibold text-[#123B37]">
+        {label}
       </span>
     );
   };
 
   const renderMenuItemRow = ({
+    itemId,
     brandId,
     category,
     item,
     rowIndex,
     subtitleLabel,
     categorySubtitle,
-    showKitchenBadge = false,
+    compactLayout = false,
   }: {
+    itemId: string;
     brandId: BrandKey;
     category: MenuCategory;
     item: MenuItem;
     rowIndex: number;
     subtitleLabel?: string;
     categorySubtitle?: string;
-    showKitchenBadge?: boolean;
+    compactLayout?: boolean;
   }) => {
     const itemKey = `${brandId}:${category.id}:${item.name.vi}`;
     const isHighlighted = highlightedItemKey === itemKey;
     const itemName = pickLocale(item.name, locale);
     const isVegetarian = isVerifiedVegetarianItem(item);
+    const qtyInCart = cartQtyByItemId.get(itemId) ?? 0;
+
+    const handleAdd = () => {
+      onAddToCart({
+        itemId,
+        brandId,
+        categoryId: category.id,
+        name: { ...item.name },
+        unitPriceVnd: item.price,
+        quantity: 1,
+        ...(item.image ? { image: item.image } : {}),
+      });
+    };
+
+    const rowLayoutClass = compactLayout
+      ? 'flex-col sm:flex-row lg:flex-col sm:items-center lg:items-stretch'
+      : 'flex-col sm:flex-row sm:items-center';
+
+    const controlRowClass = compactLayout
+      ? 'flex items-center justify-between sm:justify-end lg:justify-between gap-2.5 shrink-0'
+      : 'flex items-center justify-between sm:justify-end gap-2.5 shrink-0';
 
     return (
       <div
-        key={`${itemKey}:${rowIndex}`}
+        key={`${itemId}:${rowIndex}`}
         data-menu-item-key={itemKey}
+        data-item-id={itemId}
         ref={(el) => {
           if (el) {
             itemRowRefs.current.set(itemKey, el);
@@ -628,18 +678,18 @@ export function MenuSection({
             itemRowRefs.current.delete(itemKey);
           }
         }}
-        className={`min-h-[56px] flex items-center justify-between gap-3 py-2.5 px-2 -mx-2 rounded-[3px] border-b border-[var(--border-hairline)] transition-colors duration-200 ${
+        className={`min-h-[56px] flex justify-between gap-2.5 sm:gap-3 py-3 px-2 -mx-2 rounded-[3px] border-b border-[var(--border-hairline)] transition-colors duration-200 ${rowLayoutClass} ${
           isHighlighted ? 'bg-[var(--bg-sage-soft)]' : ''
         }`}
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
           {item.image ? (
             <button
               type="button"
               onClick={() => {
                 if (subtitleLabel) {
                   openSingleAssetLightbox({
-                    id: itemKey,
+                    id: itemId,
                     src: item.image!,
                     title: itemName,
                     subtitle: subtitleLabel,
@@ -670,7 +720,7 @@ export function MenuSection({
             </button>
           ) : null}
 
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="text-sm sm:text-base font-medium text-[var(--ink-primary)] leading-snug">
                 {itemName}
@@ -682,30 +732,68 @@ export function MenuSection({
                 </span>
               ) : null}
             </div>
-            {showKitchenBadge ? (
-              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[var(--ink-secondary)]">
-                <span
-                  className={
-                    brandId === 'papaxot_garden'
-                      ? 'inline-flex items-center rounded-[2px] bg-[var(--surface-deep)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--ink-on-deep)]'
-                      : 'inline-flex items-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--ink-primary)]'
-                  }
-                >
-                  {KITCHEN_BADGE_LABEL[brandId]}
-                </span>
-                {categorySubtitle ? <span>{categorySubtitle}</span> : null}
-              </div>
-            ) : subtitleLabel ? (
-              <span className="block text-xs text-[var(--ink-secondary)] mt-0.5">
-                {subtitleLabel}
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ink-secondary)]">
+              <span
+                className={
+                  brandId === 'papaxot_garden'
+                    ? 'inline-flex items-center rounded-[2px] border border-[var(--accent-skillet)]/30 bg-[var(--bg-ground)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--accent-skillet-ink)]'
+                    : 'inline-flex items-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]'
+                }
+              >
+                {KITCHEN_BADGE_LABEL[brandId]}
               </span>
-            ) : null}
+              {categorySubtitle ? <span>{categorySubtitle}</span> : null}
+            </div>
           </div>
         </div>
 
-        <span className="tabular shrink-0 text-sm sm:text-base font-semibold text-[var(--ink-primary)]">
-          {formatVnd(item.price)}
-        </span>
+        <div className={controlRowClass}>
+          <span className="tabular shrink-0 text-sm sm:text-base font-semibold text-[var(--ink-primary)]">
+            {formatVnd(item.price)}
+          </span>
+
+          {qtyInCart === 0 ? (
+            <button
+              type="button"
+              onClick={handleAdd}
+              aria-label={`${copy.menu.addToCartLabel}: ${itemName}`}
+              className="btn-tactile btn-tactile-compact btn-secondary-light min-h-[44px] px-3 text-xs sm:text-sm whitespace-nowrap shrink-0"
+            >
+              <PlusIcon size={14} className="shrink-0" />
+              <span>{copy.menu.addToCartLabel}</span>
+            </button>
+          ) : (
+            <div
+              role="group"
+              aria-label={`${itemName} — ${copy.menu.inCartLabel}: ${qtyInCart}`}
+              className="inline-flex items-center rounded-[3px] border border-[var(--border-control)] bg-[var(--bg-sage-soft)] shrink-0"
+            >
+              <button
+                type="button"
+                onClick={() => onUpdateQty(itemId, qtyInCart - 1)}
+                aria-label={`${copy.cart.decreaseQtyLabel}: ${itemName}`}
+                className="btn-tactile btn-tactile-compact min-h-[44px] min-w-[44px] p-0 border-0 rounded-none rounded-l-[2px] bg-transparent text-[var(--ink-primary)] hover:bg-[var(--bg-sage-mid)]"
+              >
+                <MinusIcon size={15} />
+              </button>
+              <span
+                aria-live="polite"
+                className="tabular min-w-[26px] px-1 text-center text-sm font-semibold text-[var(--ink-primary)] select-none"
+              >
+                {qtyInCart}
+              </span>
+              <button
+                type="button"
+                onClick={() => onUpdateQty(itemId, qtyInCart + 1)}
+                disabled={qtyInCart >= MAX_CART_ITEM_QTY}
+                aria-label={`${copy.cart.increaseQtyLabel}: ${itemName}`}
+                className="btn-tactile btn-tactile-compact min-h-[44px] min-w-[44px] p-0 border-0 rounded-none rounded-r-[2px] bg-transparent text-[var(--ink-primary)] hover:bg-[var(--bg-sage-mid)]"
+              >
+                <PlusIcon size={15} />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     );
   };
@@ -813,6 +901,7 @@ export function MenuSection({
             <input
               id={searchInputId}
               type="search"
+              maxLength={500}
               value={query}
               onChange={(e) => {
                 const next = e.target.value;
@@ -1058,13 +1147,13 @@ export function MenuSection({
                   const categoryName = pickLocale(entry.categoryName, locale);
                   const subtitle = `${pickLocale(entry.brandName, locale)} · ${categoryName}`;
                   return renderMenuItemRow({
+                    itemId: entry.id,
                     brandId: entry.brandId,
                     category: categoryStub,
                     item: entry.item,
                     rowIndex: idx,
                     subtitleLabel: subtitle,
                     categorySubtitle: categoryName,
-                    showKitchenBadge: true,
                   });
                 })}
               </div>
@@ -1237,10 +1326,12 @@ export function MenuSection({
                       >
                         {category.items.map((item, idx) =>
                           renderMenuItemRow({
+                            itemId: `${brandId}:${category.id}:${idx}`,
                             brandId,
                             category,
                             item,
                             rowIndex: idx,
+                            compactLayout: useTwoCols,
                           }),
                         )}
                       </div>
