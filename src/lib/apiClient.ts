@@ -8,8 +8,12 @@ import type {
   ApiErrorPayload,
   BookingPayload,
   BookingRecord,
+  CreateStaffUserPayload,
   OrderPayload,
   OrderRecord,
+  StaffListResponse,
+  StaffUserRecord,
+  UpdateStaffUserPatch,
 } from '../types/commerce.ts';
 import { createIdempotencyKey } from './cartStore.ts';
 
@@ -258,4 +262,41 @@ export async function adminUpdateOrder(
     },
   );
   return unwrapSingle<OrderRecord>(data, 'order');
+}
+
+export async function adminListStaff(): Promise<StaffListResponse> {
+  return requestJson<StaffListResponse>('/api/admin/staff', {
+    method: 'GET',
+  });
+}
+
+export async function adminCreateStaff(
+  payload: CreateStaffUserPayload,
+): Promise<StaffUserRecord> {
+  const data = await requestJson<unknown>('/api/admin/staff', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Idempotency-Key': createIdempotencyKey(),
+    },
+    body: JSON.stringify(payload),
+  });
+  return unwrapSingle<StaffUserRecord>(data, 'staffUser');
+}
+
+export async function adminUpdateStaff(
+  id: string,
+  patch: UpdateStaffUserPatch,
+): Promise<StaffUserRecord> {
+  const data = await requestJson<unknown>(
+    `/api/admin/staff/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(patch),
+    },
+  );
+  return unwrapSingle<StaffUserRecord>(data, 'staffUser');
 }

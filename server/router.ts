@@ -2,9 +2,12 @@ import {
   AuthConfigError,
   buildClearSessionCookieHeader,
   buildSessionCookieHeader,
+  getRootAdminUsername,
+  hashScryptPassword,
   mintAdminSession,
   parseSessionCookieFromRequest,
   verifyAdminCredentials,
+  verifyScryptPassword,
   verifySignedCookieToken,
 } from './auth.ts';
 import { getCatalogCount, getCatalogItem } from './catalog.ts';
@@ -14,13 +17,19 @@ import {
   createAdminSession,
   createBooking,
   createOrder,
+  createStaffUser,
   DbValidationError,
+  findStaffUserById,
+  findStaffUserByUsername,
   findValidAdminSession,
   listBookings,
   listOrders,
+  listStaffUsers,
   revokeAdminSession,
+  revokeAdminSessionsByUsername,
   updateBooking,
   updateOrder,
+  updateStaffUser,
   type OrderItemDraft,
 } from './db.ts';
 import {
@@ -29,6 +38,7 @@ import {
   BRAND_IDS,
   FULFILLMENT_MODES,
   ORDER_STATUSES,
+  STAFF_ROLES,
   type AdminBookingPatch,
   type AdminOrderPatch,
   type BookingFilter,
@@ -39,6 +49,7 @@ import {
   type KitchenTicketUpdateInput,
   type OrderFilter,
   type OrderStatus,
+  type StaffRole,
 } from './types.ts';
 
 class HttpValidationError extends Error {
@@ -308,6 +319,9 @@ function validatePickupTime(value: unknown): string | null {
 interface AuthenticatedAdmin {
   sessionId: string;
   username: string;
+  displayName: string;
+  role: StaffRole;
+  isRootAdmin: boolean;
   tokenHash: string;
 }
 
@@ -324,9 +338,30 @@ async function authenticateAdmin(request: Request): Promise<AuthenticatedAdmin |
   if (!session || session.id !== verified.sessionId) {
     return null;
   }
+
+  const rootUsername = getRootAdminUsername();
+  if (session.username.toLowerCase() === rootUsername.toLowerCase()) {
+    return {
+      sessionId: session.id,
+      username: rootUsername,
+      displayName: rootUsername,
+      role: 'admin',
+      isRootAdmin: true,
+      tokenHash: verified.tokenHash,
+    };
+  }
+
+  const staff = await findStaffUserByUsername(session.username);
+  if (!staff || !staff.isActive) {
+    return null;
+  }
+
   return {
     sessionId: session.id,
-    username: session.username,
+    username: staff.username,
+    displayName: staff.displayName,
+    role: staff.role,
+    isRootAdmin: false,
     tokenHash: verified.tokenHash,
   };
 }
@@ -532,9 +567,19 @@ async function handleAdminLogin(request: Request): Promise<Response> {
   const username = requireNonEmptyString(body.username, 'username', 120);
   const password = requireNonEmptyString(body.password, 'password', 200);
 
-  const user = verifyAdminCredentials(username, password);
+  let user = verifyAdminCredentials(username, password);
   if (!user) {
-    return errorResponse(401, 'INVALID_CREDENTIALS', 'Invalid username or password.');
+    const normalized = username.trim().toLowerCase();
+    const staff = await findStaffUserByUsername(normalized);
+    if (!staff || !staff.isActive || !verifyScryptPassword(password, staff.passwordHash)) {
+      return errorResponse(401, 'INVALID_CREDENTIALS', 'Invalid username or password.');
+    }
+    user = {
+      username: staff.username,
+      displayName: staff.displayName,
+      role: staff.role,
+      isRootAdmin: false,
+    };
   }
 
   const session = mintAdminSession();
@@ -546,7 +591,14 @@ async function handleAdminLogin(request: Request): Promise<Response> {
   });
 
   return jsonResponse(
-    { authenticated: true, username: user.username, user },
+    {
+      authenticated: true,
+      username: user.username,
+      displayName: user.displayName,
+      role: user.role,
+      isRootAdmin: user.isRootAdmin,
+      user,
+    },
     200,
     { 'Set-Cookie': buildSessionCookieHeader(session.cookieValue, request) },
   );
@@ -744,6 +796,153 @@ async function handleAdminUpdateOrder(
   return jsonResponse({ order }, 200);
 }
 
+const STAFF_USERNAME_RE = /^[a-z0-9._-]{3,32}$/;
+
+async function handleAdminListStaff(): Promise<Response> {
+  const staff = await listStaffUsers();
+  return jsonResponse(
+    {
+      rootAdminUsername: getRootAdminUsername(),
+      staff,
+    },
+    200,
+  );
+}
+
+async function handleAdminCreateStaff(
+  request: Request,
+  admin: AuthenticatedAdmin,
+): Promise<Response> {
+  const body = await parseJsonObject(request);
+  const rawUsername = requireNonEmptyString(body.username, 'username', 32, 3);
+  const username = rawUsername.toLowerCase();
+  if (!STAFF_USERNAME_RE.test(username)) {
+    throw new HttpValidationError(
+      'VALIDATION_ERROR',
+      'username must be 3 to 32 lowercase characters (a-z, 0-9, ., _, -).',
+      { username: 'Expected 3-32 lowercase characters (a-z, 0-9, ., _, -)' },
+    );
+  }
+
+  const rootUsername = getRootAdminUsername();
+  if (username === rootUsername.toLowerCase()) {
+    return errorResponse(
+      409,
+      'USERNAME_TAKEN',
+      `Staff username "${username}" conflicts with the root admin account.`,
+    );
+  }
+
+  const displayName = requireNonEmptyString(body.displayName, 'displayName', 80, 1);
+  const password = requireNonEmptyString(body.password, 'password', 128, 8);
+
+  let role: StaffRole = 'staff';
+  if (body.role !== undefined) {
+    if (!isEnumValue<StaffRole>(body.role, STAFF_ROLES)) {
+      throw new HttpValidationError(
+        'VALIDATION_ERROR',
+        'Invalid staff role.',
+        { role: `Expected one of: ${STAFF_ROLES.join(', ')}` },
+      );
+    }
+    role = body.role;
+  }
+
+  const passwordHash = hashScryptPassword(password);
+  const staffUser = await createStaffUser({
+    username,
+    displayName,
+    role,
+    passwordHash,
+    createdBy: admin.username,
+  });
+
+  return jsonResponse({ staffUser }, 201);
+}
+
+async function handleAdminUpdateStaff(
+  id: string,
+  request: Request,
+  admin: AuthenticatedAdmin,
+): Promise<Response> {
+  const existing = await findStaffUserById(id);
+  if (!existing) {
+    return errorResponse(404, 'NOT_FOUND', 'Staff account not found.');
+  }
+
+  const body = await parseJsonObject(request);
+  const patch: {
+    displayName?: string;
+    role?: StaffRole;
+    isActive?: boolean;
+    passwordHash?: string;
+  } = {};
+
+  if (body.displayName !== undefined) {
+    patch.displayName = requireNonEmptyString(body.displayName, 'displayName', 80, 1);
+  }
+
+  if (body.role !== undefined) {
+    if (!isEnumValue<StaffRole>(body.role, STAFF_ROLES)) {
+      throw new HttpValidationError(
+        'VALIDATION_ERROR',
+        'Invalid staff role.',
+        { role: `Expected one of: ${STAFF_ROLES.join(', ')}` },
+      );
+    }
+    patch.role = body.role;
+  }
+
+  if (body.isActive !== undefined) {
+    if (typeof body.isActive !== 'boolean') {
+      throw new HttpValidationError(
+        'VALIDATION_ERROR',
+        'isActive must be a boolean.',
+        { isActive: 'Expected boolean' },
+      );
+    }
+    patch.isActive = body.isActive;
+  }
+
+  let passwordReset = false;
+  if (body.newPassword !== undefined) {
+    const newPassword = requireNonEmptyString(body.newPassword, 'newPassword', 128, 8);
+    patch.passwordHash = hashScryptPassword(newPassword);
+    passwordReset = true;
+  }
+
+  if (
+    patch.displayName === undefined &&
+    patch.role === undefined &&
+    patch.isActive === undefined &&
+    patch.passwordHash === undefined
+  ) {
+    throw new HttpValidationError(
+      'EMPTY_UPDATE',
+      'Provide at least one updatable field (displayName, role, isActive, newPassword).',
+    );
+  }
+
+  const isSelf = existing.username.toLowerCase() === admin.username.toLowerCase();
+  if (isSelf && (patch.isActive === false || patch.role === 'staff')) {
+    throw new HttpValidationError(
+      'SELF_LOCKOUT_FORBIDDEN',
+      'You cannot lock or demote your own active admin account.',
+    );
+  }
+
+  const staffUser = await updateStaffUser(id, patch);
+  if (!staffUser) {
+    return errorResponse(404, 'NOT_FOUND', 'Staff account not found.');
+  }
+
+  if (patch.isActive === false || passwordReset) {
+    await revokeAdminSessionsByUsername(staffUser.username);
+  }
+
+  return jsonResponse({ staffUser }, 200);
+}
+
 export async function handleApiRequest(request: Request): Promise<Response> {
   const method = request.method.toUpperCase();
   if (method === 'OPTIONS') {
@@ -809,9 +1008,45 @@ export async function handleApiRequest(request: Request): Promise<Response> {
           {
             authenticated: true,
             username: admin.username,
-            user: { username: admin.username },
+            displayName: admin.displayName,
+            role: admin.role,
+            isRootAdmin: admin.isRootAdmin,
+            user: {
+              username: admin.username,
+              displayName: admin.displayName,
+              role: admin.role,
+              isRootAdmin: admin.isRootAdmin,
+            },
           },
           200,
+        );
+      }
+
+      if (pathname === '/api/admin/staff') {
+        if (admin.role !== 'admin') {
+          return errorResponse(403, 'FORBIDDEN', 'Admin role required.');
+        }
+        if (method === 'GET') {
+          return await handleAdminListStaff();
+        }
+        if (method === 'POST') {
+          return await handleAdminCreateStaff(request, admin);
+        }
+        return errorResponse(405, 'METHOD_NOT_ALLOWED', 'Use GET or POST for /api/admin/staff.');
+      }
+
+      const staffMatch = pathname.match(/^\/api\/admin\/staff\/([^/]+)$/);
+      if (staffMatch) {
+        if (admin.role !== 'admin') {
+          return errorResponse(403, 'FORBIDDEN', 'Admin role required.');
+        }
+        if (method !== 'PATCH') {
+          return errorResponse(405, 'METHOD_NOT_ALLOWED', 'Use PATCH for /api/admin/staff/:id.');
+        }
+        return await handleAdminUpdateStaff(
+          decodeURIComponent(staffMatch[1]),
+          request,
+          admin,
         );
       }
 
@@ -854,7 +1089,8 @@ export async function handleApiRequest(request: Request): Promise<Response> {
       return errorResponse(400, err.code, err.message, err.details);
     }
     if (err instanceof DbValidationError) {
-      return errorResponse(400, err.code, err.message);
+      const status = err.code === 'USERNAME_TAKEN' ? 409 : 400;
+      return errorResponse(status, err.code, err.message);
     }
     if (err instanceof BackendUnconfiguredError || err instanceof AuthConfigError) {
       return errorResponse(503, 'BACKEND_UNCONFIGURED', err.message);

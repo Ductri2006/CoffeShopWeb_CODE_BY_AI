@@ -4,6 +4,7 @@ import type {
   DeliveryFeeStatus,
   FulfillmentMode,
   OrderStatus,
+  StaffRole,
 } from './commerce.ts';
 
 export type Locale = 'vi' | 'en';
@@ -276,6 +277,7 @@ export interface AdminCopy {
   tabs: {
     bookings: string;
     orders: string;
+    staff: string;
   };
   filters: {
     allStatuses: string;
@@ -302,6 +304,51 @@ export interface AdminCopy {
     kitchenTicketLabel: string;
     emptyBookings: string;
     emptyOrders: string;
+  };
+  staff: {
+    sectionHeading: string;
+    sectionSubheading: string;
+    createHeading: string;
+    displayNameLabel: string;
+    displayNamePlaceholder: string;
+    usernameLabel: string;
+    usernamePlaceholder: string;
+    usernameHint: string;
+    roleLabel: string;
+    roles: Record<StaffRole, string>;
+    passwordLabel: string;
+    passwordPlaceholder: string;
+    generatePasswordLabel: string;
+    showPasswordLabel: string;
+    hidePasswordLabel: string;
+    createSubmitLabel: string;
+    creatingLabel: string;
+    createdNoticeHeading: string;
+    createdNoticeBody: string;
+    copyCredentialsLabel: string;
+    copiedCredentialsLabel: string;
+    dismissCredentialsLabel: string;
+    rootAccountTitle: string;
+    rootAccountNote: string;
+    accountsListHeading: string;
+    emptyAccounts: string;
+    activeBadge: string;
+    inactiveBadge: string;
+    createdByPrefix: string;
+    lockButtonLabel: string;
+    unlockButtonLabel: string;
+    resetPasswordButtonLabel: string;
+    newPasswordLabel: string;
+    newPasswordPlaceholder: string;
+    confirmResetLabel: string;
+    cancelLabel: string;
+    selfLockHint: string;
+    validationDisplayNameRequired: string;
+    validationUsernameInvalid: string;
+    validationPasswordLength: string;
+    errorUsernameTaken: string;
+    errorForbidden: string;
+    errorGeneric: string;
   };
 }
 

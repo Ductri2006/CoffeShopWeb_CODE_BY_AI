@@ -87,6 +87,10 @@ export function verifyScryptPassword(password: string, storedHash: string): bool
   return derived.length === expected.length && timingSafeEqual(derived, expected);
 }
 
+export function getRootAdminUsername(): string {
+  return getAuthEnvConfig().username;
+}
+
 export function verifyAdminCredentials(username: string, password: string): AdminUser | null {
   const config = getAuthEnvConfig();
   const usernameOk = timingSafeStringEqual(username, config.username);
@@ -94,7 +98,12 @@ export function verifyAdminCredentials(username: string, password: string): Admi
   if (!usernameOk || !passwordOk) {
     return null;
   }
-  return { username: config.username };
+  return {
+    username: config.username,
+    displayName: config.username,
+    role: 'admin',
+    isRootAdmin: true,
+  };
 }
 
 function signTokenPayload(payload: string, sessionSecret: string): string {

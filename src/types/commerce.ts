@@ -162,6 +162,8 @@ export interface AdminOrderPatch {
   deliveryFeeVnd?: number;
 }
 
+export type StaffRole = 'admin' | 'staff';
+
 export interface AdminLoginPayload {
   username: string;
   password: string;
@@ -170,6 +172,39 @@ export interface AdminLoginPayload {
 export interface AdminSessionInfo {
   authenticated: boolean;
   username: string;
+  displayName?: string;
+  role?: StaffRole;
+  isRootAdmin?: boolean;
+}
+
+export interface StaffUserRecord {
+  id: string;
+  username: string;
+  displayName: string;
+  role: StaffRole;
+  isActive: boolean;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StaffListResponse {
+  rootAdminUsername: string;
+  staff: StaffUserRecord[];
+}
+
+export interface CreateStaffUserPayload {
+  username: string;
+  displayName: string;
+  role: StaffRole;
+  password: string;
+}
+
+export interface UpdateStaffUserPatch {
+  displayName?: string;
+  role?: StaffRole;
+  isActive?: boolean;
+  newPassword?: string;
 }
 
 export interface AdminBookingsFilter {

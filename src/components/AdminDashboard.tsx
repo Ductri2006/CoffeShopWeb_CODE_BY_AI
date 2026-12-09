@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { getCopy } from '../i18n/copy.ts';
 import {
+  adminCreateStaff,
   adminGetMe,
   adminListBookings,
   adminListOrders,
+  adminListStaff,
   adminLogin,
   adminLogout,
   adminUpdateBooking,
   adminUpdateOrder,
+  adminUpdateStaff,
   ApiClientError,
 } from '../lib/apiClient.ts';
 import { formatVnd } from '../lib/formatters.ts';
@@ -22,6 +25,8 @@ import type {
   OrderItemSnapshot,
   OrderRecord,
   OrderStatus,
+  StaffRole,
+  StaffUserRecord,
 } from '../types/commerce.ts';
 import type { BrandKey, Locale } from '../types/content.ts';
 import {
@@ -30,6 +35,7 @@ import {
   CalendarIcon,
   CheckIcon,
   ClockIcon,
+  CopyIcon,
   LockIcon,
   PhoneIcon,
   RefreshIcon,
@@ -41,7 +47,7 @@ export interface AdminDashboardProps {
   onLocaleChange: (next: Locale) => void;
 }
 
-type AdminTab = 'orders' | 'bookings';
+type AdminTab = 'orders' | 'bookings' | 'staff';
 
 const POLL_INTERVAL_MS = 15_000;
 
@@ -76,6 +82,25 @@ const MODE_OPTIONS: readonly FulfillmentMode[] = [
   'takeaway',
   'delivery',
 ];
+const STAFF_USERNAME_RE = /^[a-z0-9._-]{3,32}$/;
+const STRONG_PASSWORD_ALPHABET = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789@#%';
+
+function generateStrongPassword(length = 14): string {
+  const bytes = new Uint8Array(length);
+  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < length; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  let result = '';
+  for (let i = 0; i < length; i += 1) {
+    result +=
+      STRONG_PASSWORD_ALPHABET[bytes[i] % STRONG_PASSWORD_ALPHABET.length];
+  }
+  return result;
+}
 
 const hcmDateTimeFormatter = new Intl.DateTimeFormat('vi-VN', {
   timeZone: 'Asia/Ho_Chi_Minh',
@@ -188,8 +213,35 @@ export function AdminDashboard({
   >({});
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
 
+  const [rootAdminUsername, setRootAdminUsername] = useState<string>('');
+  const [staffList, setStaffList] = useState<StaffUserRecord[]>([]);
+  const [isLoadingStaff, setIsLoadingStaff] = useState(false);
+  const [staffError, setStaffError] = useState<string | null>(null);
+
+  const [staffDisplayName, setStaffDisplayName] = useState('');
+  const [staffUsername, setStaffUsername] = useState('');
+  const [staffRole, setStaffRole] = useState<StaffRole>('staff');
+  const [staffPassword, setStaffPassword] = useState('');
+  const [showStaffPassword, setShowStaffPassword] = useState(false);
+  const [isCreatingStaff, setIsCreatingStaff] = useState(false);
+  const [createStaffError, setCreateStaffError] = useState<string | null>(null);
+  const [createdCredentials, setCreatedCredentials] = useState<{
+    username: string;
+    displayName: string;
+    role: StaffRole;
+    password: string;
+  } | null>(null);
+  const [copiedCreds, setCopiedCreds] = useState(false);
+
+  const [resettingStaffId, setResettingStaffId] = useState<string | null>(null);
+  const [resetPasswordDraft, setResetPasswordDraft] = useState('');
+  const [staffActionErrors, setStaffActionErrors] = useState<
+    Record<string, string>
+  >({});
+
   const fetchInFlightRef = useRef(false);
   const isAuthenticatedRef = useRef(false);
+  const isAdminRef = useRef(false);
 
   const ordersFilterRef = useRef(ordersFilter);
   ordersFilterRef.current = ordersFilter;
@@ -200,9 +252,14 @@ export function AdminDashboard({
   const handleUnauthorized = useCallback(
     (message?: string) => {
       isAuthenticatedRef.current = false;
+      isAdminRef.current = false;
       setSession(null);
       setOrders([]);
       setBookings([]);
+      setStaffList([]);
+      setRootAdminUsername('');
+      setCreatedCredentials(null);
+      setActiveTab('orders');
       setSessionMessage(message ?? copy.admin.login.sessionExpired);
     },
     [copy.admin.login.sessionExpired],
@@ -242,6 +299,39 @@ export function AdminDashboard({
     });
   }, []);
 
+  const fetchStaffDirectory = useCallback(async () => {
+    if (!isAuthenticatedRef.current || !isAdminRef.current) {
+      return;
+    }
+    setIsLoadingStaff(true);
+    try {
+      const response = await adminListStaff();
+      if (!isAuthenticatedRef.current) {
+        return;
+      }
+      setRootAdminUsername(response.rootAdminUsername);
+      setStaffList(response.staff);
+      setStaffError(null);
+    } catch (err) {
+      if (err instanceof ApiClientError && err.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+      if (err instanceof ApiClientError && err.status === 403) {
+        setStaffList([]);
+        setStaffError(copy.admin.staff.errorForbidden);
+        return;
+      }
+      setStaffError(copy.admin.staff.errorGeneric);
+    } finally {
+      setIsLoadingStaff(false);
+    }
+  }, [
+    copy.admin.staff.errorForbidden,
+    copy.admin.staff.errorGeneric,
+    handleUnauthorized,
+  ]);
+
   const fetchDashboardData = useCallback(
     async (options?: {
       orderFilter?: AdminOrdersFilter;
@@ -269,6 +359,9 @@ export function AdminDashboard({
         syncDraftsFromBookings(nextBookings);
         setDataError(null);
         setLastUpdatedAt(formatHcmClock(new Date()));
+        if (isAdminRef.current) {
+          void fetchStaffDirectory();
+        }
       } catch (err) {
         if (err instanceof ApiClientError && err.status === 401) {
           handleUnauthorized();
@@ -285,6 +378,7 @@ export function AdminDashboard({
       }
     },
     [
+      fetchStaffDirectory,
       handleUnauthorized,
       locale,
       syncDraftsFromBookings,
@@ -301,16 +395,19 @@ export function AdminDashboard({
         if (cancelled) return;
         if (info.authenticated) {
           isAuthenticatedRef.current = true;
+          isAdminRef.current = (info.role ?? 'admin') === 'admin';
           setSession(info);
           setSessionMessage(null);
           await fetchDashboardData();
         } else {
           isAuthenticatedRef.current = false;
+          isAdminRef.current = false;
           setSession(null);
         }
       } catch (err) {
         if (cancelled) return;
         isAuthenticatedRef.current = false;
+        isAdminRef.current = false;
         setSession(null);
         if (err instanceof ApiClientError && err.status === 503) {
           setLoginError(copy.admin.login.errorUnavailable);
@@ -385,7 +482,9 @@ export function AdminDashboard({
       });
       setPassword('');
       isAuthenticatedRef.current = true;
+      isAdminRef.current = (info.role ?? 'admin') === 'admin';
       setSession(info);
+      setActiveTab('orders');
       await fetchDashboardData();
     } catch (err) {
       if (err instanceof ApiClientError) {
@@ -406,6 +505,7 @@ export function AdminDashboard({
 
   async function handleLogout() {
     isAuthenticatedRef.current = false;
+    isAdminRef.current = false;
     try {
       await adminLogout();
     } catch {
@@ -414,8 +514,173 @@ export function AdminDashboard({
       setSession(null);
       setOrders([]);
       setBookings([]);
+      setStaffList([]);
+      setRootAdminUsername('');
+      setCreatedCredentials(null);
+      setResettingStaffId(null);
+      setResetPasswordDraft('');
+      setActiveTab('orders');
       setPassword('');
       setSessionMessage(null);
+    }
+  }
+
+  async function handleCreateStaffSubmit(
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
+    if (isCreatingStaff) return;
+
+    const trimmedName = staffDisplayName.trim();
+    const normalizedUser = staffUsername.trim().toLowerCase();
+
+    if (!trimmedName) {
+      setCreateStaffError(copy.admin.staff.validationDisplayNameRequired);
+      return;
+    }
+    if (!STAFF_USERNAME_RE.test(normalizedUser)) {
+      setCreateStaffError(copy.admin.staff.validationUsernameInvalid);
+      return;
+    }
+    if (staffPassword.length < 8 || staffPassword.length > 128) {
+      setCreateStaffError(copy.admin.staff.validationPasswordLength);
+      return;
+    }
+
+    setCreateStaffError(null);
+    setIsCreatingStaff(true);
+
+    try {
+      const created = await adminCreateStaff({
+        displayName: trimmedName,
+        username: normalizedUser,
+        role: staffRole,
+        password: staffPassword,
+      });
+      setStaffList((prev) => [created, ...prev]);
+      setCreatedCredentials({
+        username: created.username,
+        displayName: created.displayName,
+        role: created.role,
+        password: staffPassword,
+      });
+      setCopiedCreds(false);
+      setStaffDisplayName('');
+      setStaffUsername('');
+      setStaffRole('staff');
+      setStaffPassword('');
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        if (err.status === 401) {
+          handleUnauthorized();
+          return;
+        }
+        if (err.status === 409 || err.code === 'USERNAME_TAKEN') {
+          setCreateStaffError(copy.admin.staff.errorUsernameTaken);
+          return;
+        }
+        if (err.status === 403) {
+          setCreateStaffError(copy.admin.staff.errorForbidden);
+          return;
+        }
+        setCreateStaffError(err.message || copy.admin.staff.errorGeneric);
+      } else {
+        setCreateStaffError(copy.admin.staff.errorGeneric);
+      }
+    } finally {
+      setIsCreatingStaff(false);
+    }
+  }
+
+  async function handleToggleStaffActive(account: StaffUserRecord) {
+    const key = `staff:active:${account.id}`;
+    setSavingKeys((prev) => ({ ...prev, [key]: true }));
+    setStaffActionErrors((prev) => {
+      const next = { ...prev };
+      delete next[account.id];
+      return next;
+    });
+
+    try {
+      const updated = await adminUpdateStaff(account.id, {
+        isActive: !account.isActive,
+      });
+      setStaffList((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      markSavedNotice(key);
+    } catch (err) {
+      if (err instanceof ApiClientError && err.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+      setStaffActionErrors((prev) => ({
+        ...prev,
+        [account.id]:
+          err instanceof Error ? err.message : copy.admin.staff.errorGeneric,
+      }));
+    } finally {
+      setSavingKeys((prev) => ({ ...prev, [key]: false }));
+    }
+  }
+
+  async function handleSaveResetPassword(account: StaffUserRecord) {
+    if (resetPasswordDraft.length < 8 || resetPasswordDraft.length > 128) {
+      setStaffActionErrors((prev) => ({
+        ...prev,
+        [account.id]: copy.admin.staff.validationPasswordLength,
+      }));
+      return;
+    }
+
+    const key = `staff:pw:${account.id}`;
+    setSavingKeys((prev) => ({ ...prev, [key]: true }));
+    setStaffActionErrors((prev) => {
+      const next = { ...prev };
+      delete next[account.id];
+      return next;
+    });
+
+    try {
+      const updated = await adminUpdateStaff(account.id, {
+        newPassword: resetPasswordDraft,
+      });
+      setStaffList((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      setCreatedCredentials({
+        username: updated.username,
+        displayName: updated.displayName,
+        role: updated.role,
+        password: resetPasswordDraft,
+      });
+      setCopiedCreds(false);
+      setResettingStaffId(null);
+      setResetPasswordDraft('');
+      markSavedNotice(key);
+    } catch (err) {
+      if (err instanceof ApiClientError && err.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+      setStaffActionErrors((prev) => ({
+        ...prev,
+        [account.id]:
+          err instanceof Error ? err.message : copy.admin.staff.errorGeneric,
+      }));
+    } finally {
+      setSavingKeys((prev) => ({ ...prev, [key]: false }));
+    }
+  }
+
+  async function handleCopyCredentials() {
+    if (!createdCredentials) return;
+    const text = `${copy.admin.login.usernameLabel}: ${createdCredentials.username}\n${copy.admin.login.passwordLabel}: ${createdCredentials.password}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCreds(true);
+    } catch {
+      setCopiedCreds(false);
     }
   }
 
@@ -716,10 +981,15 @@ export function AdminDashboard({
             <h1 className="mt-1 font-display text-xl font-semibold text-[var(--ink-on-deep)] sm:text-2xl">
               {copy.admin.pageTitle}
             </h1>
-            <p className="mt-0.5 text-xs text-[var(--ink-on-deep-muted)]">
-              {copy.admin.header.signedInAs}:{' '}
-              <span className="font-semibold text-[var(--ink-on-deep)]">
-                {session.username}
+            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[var(--ink-on-deep-muted)]">
+              <span>
+                {copy.admin.header.signedInAs}:{' '}
+                <span className="font-semibold text-[var(--ink-on-deep)]">
+                  {session.displayName ?? session.username}
+                </span>
+              </span>
+              <span className="rounded-[2px] border border-[var(--border-deep-control)] bg-[var(--surface-deep-raised)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-luminous)]">
+                {copy.admin.staff.roles[session.role ?? 'admin']}
               </span>
             </p>
           </div>
@@ -822,6 +1092,25 @@ export function AdminDashboard({
               {bookings.length}
             </span>
           </button>
+
+          {(session.role ?? 'admin') === 'admin' && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'staff'}
+              onClick={() => {
+                setActiveTab('staff');
+                void fetchStaffDirectory();
+              }}
+              className="btn-tactile btn-chip min-h-[44px] text-sm"
+            >
+              <UsersIcon size={15} />
+              <span>{copy.admin.tabs.staff}</span>
+              <span className="tabular ml-1 rounded-[2px] bg-[var(--bg-sage-mid)] px-1.5 py-0.5 text-xs font-semibold text-[var(--ink-primary)]">
+                {staffList.length}
+              </span>
+            </button>
+          )}
         </div>
 
         {/* TAB 1: ORDERS */}
@@ -1307,7 +1596,7 @@ export function AdminDashboard({
               </div>
             )}
           </section>
-        ) : (
+        ) : activeTab === 'bookings' ? (
           /* TAB 2: BOOKINGS */
           <section aria-label={copy.admin.tabs.bookings} className="mt-6 space-y-6">
             <div className="grid grid-cols-1 gap-3 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-4 sm:grid-cols-2">
@@ -1543,6 +1832,417 @@ export function AdminDashboard({
                 })}
               </div>
             )}
+          </section>
+        ) : (
+          /* TAB 3: STAFF MANAGEMENT (ADMIN ONLY) */
+          <section aria-label={copy.admin.tabs.staff} className="mt-6 space-y-6">
+            <div className="rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-5">
+              <h2 className="font-display text-lg font-semibold text-[var(--ink-primary)]">
+                {copy.admin.staff.sectionHeading}
+              </h2>
+              <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+                {copy.admin.staff.sectionSubheading}
+              </p>
+
+              <form
+                onSubmit={handleCreateStaffSubmit}
+                noValidate
+                className="mt-5 grid grid-cols-1 gap-4 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] p-4 sm:grid-cols-2"
+              >
+                <div className="sm:col-span-2">
+                  <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                    {copy.admin.staff.createHeading}
+                  </h3>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="admin-staff-display-name"
+                    className="block text-xs font-semibold text-[var(--ink-primary)]"
+                  >
+                    {copy.admin.staff.displayNameLabel}
+                  </label>
+                  <input
+                    id="admin-staff-display-name"
+                    type="text"
+                    maxLength={80}
+                    value={staffDisplayName}
+                    onChange={(e) => setStaffDisplayName(e.target.value)}
+                    placeholder={copy.admin.staff.displayNamePlaceholder}
+                    className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm text-[var(--ink-primary)]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="admin-staff-username"
+                    className="block text-xs font-semibold text-[var(--ink-primary)]"
+                  >
+                    {copy.admin.staff.usernameLabel}
+                  </label>
+                  <input
+                    id="admin-staff-username"
+                    type="text"
+                    maxLength={32}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    value={staffUsername}
+                    onChange={(e) => setStaffUsername(e.target.value)}
+                    placeholder={copy.admin.staff.usernamePlaceholder}
+                    className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm text-[var(--ink-primary)]"
+                  />
+                  <p className="mt-1 text-xs text-[var(--ink-secondary)]">
+                    {copy.admin.staff.usernameHint}
+                  </p>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="admin-staff-role"
+                    className="block text-xs font-semibold text-[var(--ink-primary)]"
+                  >
+                    {copy.admin.staff.roleLabel}
+                  </label>
+                  <select
+                    id="admin-staff-role"
+                    value={staffRole}
+                    onChange={(e) => setStaffRole(e.target.value as StaffRole)}
+                    className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm text-[var(--ink-primary)]"
+                  >
+                    <option value="staff">{copy.admin.staff.roles.staff}</option>
+                    <option value="admin">{copy.admin.staff.roles.admin}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="admin-staff-password"
+                    className="block text-xs font-semibold text-[var(--ink-primary)]"
+                  >
+                    {copy.admin.staff.passwordLabel}
+                  </label>
+                  <div className="mt-1.5 flex gap-2">
+                    <input
+                      id="admin-staff-password"
+                      type={showStaffPassword ? 'text' : 'password'}
+                      maxLength={128}
+                      value={staffPassword}
+                      onChange={(e) => setStaffPassword(e.target.value)}
+                      placeholder={copy.admin.staff.passwordPlaceholder}
+                      className="min-w-0 flex-1 min-h-[44px] rounded-[3px] border border-[var(--border-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm text-[var(--ink-primary)]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowStaffPassword((prev) => !prev)}
+                      className="btn-tactile btn-secondary-light btn-tactile-compact min-h-[44px] shrink-0 text-xs"
+                    >
+                      {showStaffPassword
+                        ? copy.admin.staff.hidePasswordLabel
+                        : copy.admin.staff.showPasswordLabel}
+                    </button>
+                  </div>
+                  <div className="mt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStaffPassword(generateStrongPassword());
+                        setShowStaffPassword(true);
+                      }}
+                      className="btn-tactile btn-secondary-light btn-tactile-compact min-h-[44px] text-xs"
+                    >
+                      {copy.admin.staff.generatePasswordLabel}
+                    </button>
+                  </div>
+                </div>
+
+                {createStaffError && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-[3px] border border-[#9A3F1B]/40 bg-[#F9ECE8] px-3.5 py-2.5 text-sm text-[#9A3F1B] sm:col-span-2"
+                  >
+                    <AlertCircleIcon size={17} className="mt-0.5 shrink-0" />
+                    <span>{createStaffError}</span>
+                  </div>
+                )}
+
+                <div className="sm:col-span-2">
+                  <button
+                    type="submit"
+                    disabled={isCreatingStaff}
+                    aria-busy={isCreatingStaff}
+                    className="btn-tactile btn-primary-light min-h-[44px] text-sm"
+                  >
+                    {isCreatingStaff
+                      ? copy.admin.staff.creatingLabel
+                      : copy.admin.staff.createSubmitLabel}
+                  </button>
+                </div>
+              </form>
+
+              {createdCredentials && (
+                <div
+                  role="status"
+                  className="mt-4 rounded-[3px] border border-[var(--ink-primary)]/35 bg-[var(--bg-ground)] p-4"
+                >
+                  <p className="text-sm font-semibold text-[var(--ink-primary)]">
+                    {copy.admin.staff.createdNoticeHeading}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                    {copy.admin.staff.createdNoticeBody}
+                  </p>
+                  <div className="mt-3 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-3 text-sm">
+                    <p>
+                      <span className="font-semibold text-[var(--ink-primary)]">
+                        {createdCredentials.displayName}
+                      </span>{' '}
+                      <span className="text-xs text-[var(--ink-secondary)]">
+                        ({copy.admin.staff.roles[createdCredentials.role]})
+                      </span>
+                    </p>
+                    <p className="mt-1 font-mono text-xs text-[var(--ink-primary)]">
+                      {copy.admin.login.usernameLabel}: {createdCredentials.username}
+                    </p>
+                    <p className="mt-0.5 font-mono text-xs text-[var(--ink-primary)]">
+                      {copy.admin.login.passwordLabel}: {createdCredentials.password}
+                    </p>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyCredentials()}
+                      className="btn-tactile btn-primary-light btn-tactile-compact min-h-[44px] text-xs"
+                    >
+                      {copiedCreds ? (
+                        <>
+                          <CheckIcon size={14} />
+                          <span>{copy.admin.staff.copiedCredentialsLabel}</span>
+                        </>
+                      ) : (
+                        <>
+                          <CopyIcon size={14} />
+                          <span>{copy.admin.staff.copyCredentialsLabel}</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCreatedCredentials(null)}
+                      className="btn-tactile btn-secondary-light btn-tactile-compact min-h-[44px] text-xs"
+                    >
+                      {copy.admin.staff.dismissCredentialsLabel}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {staffError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-[3px] border border-[#9A3F1B]/40 bg-[#F9ECE8] px-4 py-3 text-sm text-[#9A3F1B]"
+              >
+                <AlertCircleIcon size={17} className="mt-0.5 shrink-0" />
+                <span>{staffError}</span>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                {copy.admin.staff.accountsListHeading}
+              </h3>
+
+              {rootAdminUsername && (
+                <article className="rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-semibold text-[var(--ink-primary)]">
+                        {copy.admin.staff.rootAccountTitle}
+                      </p>
+                      <p className="mt-0.5 font-mono text-xs text-[var(--ink-secondary)]">
+                        @{rootAdminUsername}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <span className="rounded-[2px] border border-[var(--ink-primary)]/25 bg-[var(--bg-sage-mid)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-primary)]">
+                        {copy.admin.staff.roles.admin}
+                      </span>
+                      <span className="rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)]">
+                        {copy.admin.staff.activeBadge}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-xs text-[var(--ink-secondary)]">
+                    {copy.admin.staff.rootAccountNote}
+                  </p>
+                </article>
+              )}
+
+              {isLoadingStaff && staffList.length === 0 ? (
+                <div className="rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-6 text-center text-sm text-[var(--ink-secondary)]">
+                  {copy.admin.login.submittingLabel}
+                </div>
+              ) : staffList.length === 0 ? (
+                <div className="rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-6 text-center text-sm text-[var(--ink-secondary)]">
+                  {copy.admin.staff.emptyAccounts}
+                </div>
+              ) : (
+                staffList.map((account) => {
+                  const isSelf =
+                    account.username.toLowerCase() ===
+                    session.username.toLowerCase();
+                  const isResetting = resettingStaffId === account.id;
+                  const activeSaveKey = `staff:active:${account.id}`;
+                  const pwSaveKey = `staff:pw:${account.id}`;
+
+                  return (
+                    <article
+                      key={account.id}
+                      className="rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-4"
+                    >
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-base font-semibold text-[var(--ink-primary)]">
+                              {account.displayName}
+                            </span>
+                            <span className="font-mono text-xs text-[var(--ink-secondary)]">
+                              @{account.username}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-[var(--ink-secondary)] tabular">
+                            {copy.admin.staff.createdByPrefix}: {account.createdBy} ·{' '}
+                            {formatHcmDateTime(account.createdAt)}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-primary)]">
+                            {copy.admin.staff.roles[account.role]}
+                          </span>
+                          <span
+                            className={`rounded-[2px] border px-2.5 py-1 text-xs font-semibold ${
+                              account.isActive
+                                ? 'border-[var(--ink-primary)]/25 bg-[var(--bg-sage-mid)] text-[var(--ink-primary)]'
+                                : 'border-[#9A3F1B]/30 bg-[#F9ECE8] text-[#9A3F1B]'
+                            }`}
+                          >
+                            {account.isActive
+                              ? copy.admin.staff.activeBadge
+                              : copy.admin.staff.inactiveBadge}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={
+                            isSelf || Boolean(savingKeys[activeSaveKey])
+                          }
+                          title={isSelf ? copy.admin.staff.selfLockHint : undefined}
+                          onClick={() => void handleToggleStaffActive(account)}
+                          className={`btn-tactile btn-tactile-compact min-h-[44px] text-xs ${
+                            account.isActive
+                              ? 'btn-secondary-light'
+                              : 'btn-primary-light'
+                          } disabled:cursor-not-allowed disabled:opacity-55`}
+                        >
+                          {savedNoticeKeys[activeSaveKey]
+                            ? copy.admin.actions.savedLabel
+                            : savingKeys[activeSaveKey]
+                              ? copy.admin.actions.savingLabel
+                              : account.isActive
+                                ? copy.admin.staff.lockButtonLabel
+                                : copy.admin.staff.unlockButtonLabel}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isResetting) {
+                              setResettingStaffId(null);
+                              setResetPasswordDraft('');
+                            } else {
+                              setResettingStaffId(account.id);
+                              setResetPasswordDraft(generateStrongPassword());
+                            }
+                          }}
+                          className="btn-tactile btn-secondary-light btn-tactile-compact min-h-[44px] text-xs"
+                        >
+                          {copy.admin.staff.resetPasswordButtonLabel}
+                        </button>
+
+                        {savedNoticeKeys[pwSaveKey] && (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ink-primary)]">
+                            <CheckIcon size={14} />
+                            <span>{copy.admin.actions.savedLabel}</span>
+                          </span>
+                        )}
+                      </div>
+
+                      {isResetting && (
+                        <div className="mt-3 flex flex-col gap-2 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] p-3 sm:flex-row sm:items-end">
+                          <div className="min-w-0 flex-1">
+                            <label
+                              htmlFor={`reset-pw-${account.id}`}
+                              className="block text-xs font-semibold text-[var(--ink-primary)]"
+                            >
+                              {copy.admin.staff.newPasswordLabel}
+                            </label>
+                            <input
+                              id={`reset-pw-${account.id}`}
+                              type="text"
+                              maxLength={128}
+                              value={resetPasswordDraft}
+                              onChange={(e) =>
+                                setResetPasswordDraft(e.target.value)
+                              }
+                              placeholder={
+                                copy.admin.staff.newPasswordPlaceholder
+                              }
+                              className="mt-1 w-full min-h-[44px] rounded-[3px] border border-[var(--border-control)] bg-[var(--bg-ground)] px-3 py-2 font-mono text-sm text-[var(--ink-primary)]"
+                            />
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              disabled={Boolean(savingKeys[pwSaveKey])}
+                              onClick={() =>
+                                void handleSaveResetPassword(account)
+                              }
+                              className="btn-tactile btn-primary-light btn-tactile-compact min-h-[44px] text-xs"
+                            >
+                              {savingKeys[pwSaveKey]
+                                ? copy.admin.actions.savingLabel
+                                : copy.admin.staff.confirmResetLabel}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setResettingStaffId(null);
+                                setResetPasswordDraft('');
+                              }}
+                              className="btn-tactile btn-secondary-light btn-tactile-compact min-h-[44px] text-xs"
+                            >
+                              {copy.admin.staff.cancelLabel}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {staffActionErrors[account.id] && (
+                        <p
+                          role="alert"
+                          className="mt-3 rounded-[3px] border border-[#9A3F1B]/30 bg-[#F9ECE8] px-3 py-2 text-xs text-[#9A3F1B]"
+                        >
+                          {staffActionErrors[account.id]}
+                        </p>
+                      )}
+                    </article>
+                  );
+                })
+              )}
+            </div>
           </section>
         )}
       </main>

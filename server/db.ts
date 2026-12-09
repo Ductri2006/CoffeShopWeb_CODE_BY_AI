@@ -20,6 +20,9 @@ import type {
   OrderItemSnapshot,
   OrderRecord,
   OrderStatus,
+  StaffRole,
+  StaffUserInternalRecord,
+  StaffUserRecord,
 } from './types.ts';
 
 export class BackendUnconfiguredError extends Error {
@@ -174,6 +177,19 @@ const PG_DDL_STATEMENTS: readonly string[] = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_admin_sessions_token_hash ON admin_sessions (token_hash)`,
   `CREATE INDEX IF NOT EXISTS idx_admin_sessions_expires_at ON admin_sessions (expires_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_admin_sessions_username ON admin_sessions (username)`,
+  `CREATE TABLE IF NOT EXISTS staff_users (
+    id TEXT PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE,
+    display_name TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'staff' CHECK (role IN ('admin', 'staff')),
+    password_hash TEXT NOT NULL,
+    is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+    created_by TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_staff_users_username ON staff_users (username)`,
 ];
 
 let cachedSql: NeonQueryFunction<false, false> | null = null;
@@ -1012,4 +1028,185 @@ export async function revokeAdminSession(tokenHash: string): Promise<void> {
       params: [nowIso, tokenHash],
     },
   ]);
+}
+
+export async function revokeAdminSessionsByUsername(username: string): Promise<void> {
+  const nowIso = new Date().toISOString();
+  await executeStatements([
+    {
+      sql: 'UPDATE admin_sessions SET revoked_at = $1 WHERE LOWER(username) = LOWER($2) AND revoked_at IS NULL',
+      params: [nowIso, username],
+    },
+  ]);
+}
+
+function mapStaffUserPublicRow(row: DbRow): StaffUserRecord {
+  return {
+    id: String(row.id),
+    username: String(row.username),
+    displayName: String(row.display_name),
+    role: String(row.role) as StaffRole,
+    isActive: Number(row.is_active) === 1,
+    createdBy: String(row.created_by),
+    createdAt: toIsoString(row.created_at),
+    updatedAt: toIsoString(row.updated_at),
+  };
+}
+
+function mapStaffUserInternalRow(row: DbRow): StaffUserInternalRecord {
+  return {
+    ...mapStaffUserPublicRow(row),
+    passwordHash: String(row.password_hash),
+  };
+}
+
+export async function listStaffUsers(): Promise<StaffUserRecord[]> {
+  const rows = await queryRows(
+    `SELECT id, username, display_name, role, is_active, created_by, created_at, updated_at
+     FROM staff_users
+     ORDER BY created_at DESC`,
+  );
+  return rows.map(mapStaffUserPublicRow);
+}
+
+export async function findStaffUserById(
+  id: string,
+): Promise<StaffUserInternalRecord | null> {
+  const rows = await queryRows(
+    `SELECT id, username, display_name, role, password_hash, is_active, created_by, created_at, updated_at
+     FROM staff_users
+     WHERE id = $1
+     LIMIT 1`,
+    [id],
+  );
+  if (rows.length === 0) {
+    return null;
+  }
+  return mapStaffUserInternalRow(rows[0]);
+}
+
+export async function findStaffUserByUsername(
+  username: string,
+): Promise<StaffUserInternalRecord | null> {
+  const normalized = username.trim().toLowerCase();
+  if (!normalized) {
+    return null;
+  }
+  const rows = await queryRows(
+    `SELECT id, username, display_name, role, password_hash, is_active, created_by, created_at, updated_at
+     FROM staff_users
+     WHERE LOWER(username) = LOWER($1)
+     LIMIT 1`,
+    [normalized],
+  );
+  if (rows.length === 0) {
+    return null;
+  }
+  return mapStaffUserInternalRow(rows[0]);
+}
+
+export async function createStaffUser(input: {
+  username: string;
+  displayName: string;
+  role: StaffRole;
+  passwordHash: string;
+  createdBy: string;
+}): Promise<StaffUserRecord> {
+  const normalizedUsername = input.username.trim().toLowerCase();
+  const existing = await findStaffUserByUsername(normalizedUsername);
+  if (existing) {
+    throw new DbValidationError(
+      'USERNAME_TAKEN',
+      `Staff username "${normalizedUsername}" is already in use.`,
+    );
+  }
+
+  const id = randomUUID();
+  const nowIso = new Date().toISOString();
+  try {
+    await executeStatements([
+      {
+        sql: `INSERT INTO staff_users (
+          id, username, display_name, role, password_hash, is_active, created_by, created_at, updated_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        params: [
+          id,
+          normalizedUsername,
+          input.displayName.trim(),
+          input.role,
+          input.passwordHash,
+          1,
+          input.createdBy,
+          nowIso,
+          nowIso,
+        ],
+      },
+    ]);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/unique|constraint/i.test(msg)) {
+      throw new DbValidationError(
+        'USERNAME_TAKEN',
+        `Staff username "${normalizedUsername}" is already in use.`,
+      );
+    }
+    throw err;
+  }
+
+  const created = await findStaffUserById(id);
+  if (!created) {
+    throw new Error('Failed to load created staff user.');
+  }
+  const { passwordHash: _omitted, ...publicRecord } = created;
+  return publicRecord;
+}
+
+export async function updateStaffUser(
+  id: string,
+  patch: {
+    displayName?: string;
+    role?: StaffRole;
+    isActive?: boolean;
+    passwordHash?: string;
+  },
+): Promise<StaffUserRecord | null> {
+  const current = await findStaffUserById(id);
+  if (!current) {
+    return null;
+  }
+
+  const nextDisplayName =
+    patch.displayName !== undefined ? patch.displayName.trim() : current.displayName;
+  const nextRole = patch.role ?? current.role;
+  const nextIsActive =
+    patch.isActive !== undefined ? patch.isActive : current.isActive;
+  const nextPasswordHash = patch.passwordHash ?? current.passwordHash;
+  const nowIso = new Date().toISOString();
+
+  await executeStatements([
+    {
+      sql: `UPDATE staff_users
+        SET display_name = $1,
+            role = $2,
+            is_active = $3,
+            password_hash = $4,
+            updated_at = $5
+        WHERE id = $6`,
+      params: [
+        nextDisplayName,
+        nextRole,
+        nextIsActive ? 1 : 0,
+        nextPasswordHash,
+        nowIso,
+        id,
+      ],
+    },
+  ]);
+
+  const updated = await findStaffUserById(id);
+  if (!updated) {
+    return null;
+  }
+  const { passwordHash: _omitted, ...publicRecord } = updated;
+  return publicRecord;
 }

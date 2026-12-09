@@ -391,7 +391,14 @@ describe('Phuong Cac API (local SQLite store + Vercel handler)', () => {
     assert.equal(me.status, 200);
     assert.equal(me.body.authenticated, true);
     assert.equal(me.body.username, TEST_ADMIN_USER);
-    assert.deepEqual(me.body.user, { username: TEST_ADMIN_USER });
+    assert.equal(me.body.role, 'admin');
+    assert.equal(me.body.isRootAdmin, true);
+    assert.deepEqual(me.body.user, {
+      username: TEST_ADMIN_USER,
+      displayName: TEST_ADMIN_USER,
+      role: 'admin',
+      isRootAdmin: true,
+    });
 
     // List and update booking
     const listBookingsRes = await apiFetch('/api/admin/bookings?status=pending_confirmation&zone=garden_courtyard', {
@@ -472,5 +479,174 @@ describe('Phuong Cac API (local SQLite store + Vercel handler)', () => {
       headers: { Cookie: sessionCookie },
     });
     assert.equal(afterLogout.status, 401);
+  });
+
+  it('supports admin-only staff account creation, RBAC 403 enforcement, locking, and password resets', async () => {
+    const adminLogin = await apiFetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: TEST_ADMIN_USER, password: TEST_ADMIN_PASS }),
+    });
+    assert.equal(adminLogin.status, 200);
+    const adminCookie = extractSessionCookie(adminLogin.headers.get('set-cookie'));
+
+    // Create a staff account
+    const createStaff = await apiFetch('/api/admin/staff', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: adminCookie,
+      },
+      body: JSON.stringify({
+        username: 'quay_a.staff',
+        displayName: 'Thu ngân Quầy A',
+        role: 'staff',
+        password: 'StaffInitial#2026',
+      }),
+    });
+    assert.equal(createStaff.status, 201);
+    const staffUser = createStaff.body.staffUser as {
+      id: string;
+      username: string;
+      displayName: string;
+      role: string;
+      isActive: boolean;
+      passwordHash?: string;
+    };
+    assert.equal(staffUser.username, 'quay_a.staff');
+    assert.equal(staffUser.displayName, 'Thu ngân Quầy A');
+    assert.equal(staffUser.role, 'staff');
+    assert.equal(staffUser.isActive, true);
+    assert.equal('passwordHash' in staffUser, false);
+
+    // Duplicate username returns 409 USERNAME_TAKEN (including conflict with root admin)
+    const dupStaff = await apiFetch('/api/admin/staff', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: adminCookie,
+      },
+      body: JSON.stringify({
+        username: 'quay_a.staff',
+        displayName: 'Duplicate',
+        role: 'staff',
+        password: 'StaffInitial#2026',
+      }),
+    });
+    assert.equal(dupStaff.status, 409);
+
+    const rootConflict = await apiFetch('/api/admin/staff', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: adminCookie,
+      },
+      body: JSON.stringify({
+        username: TEST_ADMIN_USER,
+        displayName: 'Root Clone',
+        role: 'admin',
+        password: 'StaffInitial#2026',
+      }),
+    });
+    assert.equal(rootConflict.status, 409);
+
+    // List staff returns created account without passwordHash
+    const listStaff = await apiFetch('/api/admin/staff', {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(listStaff.status, 200);
+    assert.equal(listStaff.body.rootAdminUsername, TEST_ADMIN_USER);
+    const listed = listStaff.body.staff as Array<Record<string, unknown>>;
+    assert.equal(listed.length, 1);
+    assert.equal('passwordHash' in listed[0], false);
+
+    // Staff logs in -> gets role='staff', can view orders/bookings, gets 403 on /api/admin/staff*
+    const staffLogin = await apiFetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'quay_a.staff', password: 'StaffInitial#2026' }),
+    });
+    assert.equal(staffLogin.status, 200);
+    assert.equal(staffLogin.body.role, 'staff');
+    assert.equal(staffLogin.body.isRootAdmin, false);
+    const staffCookie = extractSessionCookie(staffLogin.headers.get('set-cookie'));
+
+    const staffOrders = await apiFetch('/api/admin/orders', {
+      headers: { Cookie: staffCookie },
+    });
+    assert.equal(staffOrders.status, 200);
+
+    const staffForbiddenList = await apiFetch('/api/admin/staff', {
+      headers: { Cookie: staffCookie },
+    });
+    assert.equal(staffForbiddenList.status, 403);
+
+    const staffForbiddenCreate = await apiFetch('/api/admin/staff', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: staffCookie,
+      },
+      body: JSON.stringify({
+        username: 'unauthorized_add',
+        displayName: 'Nope',
+        role: 'staff',
+        password: 'SomePassword#123',
+      }),
+    });
+    assert.equal(staffForbiddenCreate.status, 403);
+
+    // Admin disables staff -> active staff session revoked (401) and login rejected (401)
+    const lockStaff = await apiFetch(`/api/admin/staff/${staffUser.id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: adminCookie,
+      },
+      body: JSON.stringify({ isActive: false }),
+    });
+    assert.equal(lockStaff.status, 200);
+    assert.equal((lockStaff.body.staffUser as { isActive: boolean }).isActive, false);
+
+    const lockedMe = await apiFetch('/api/admin/me', {
+      headers: { Cookie: staffCookie },
+    });
+    assert.equal(lockedMe.status, 401);
+
+    const lockedLogin = await apiFetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'quay_a.staff', password: 'StaffInitial#2026' }),
+    });
+    assert.equal(lockedLogin.status, 401);
+
+    // Admin unlocks staff & resets password -> old password fails, new password succeeds
+    const resetStaff = await apiFetch(`/api/admin/staff/${staffUser.id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: adminCookie,
+      },
+      body: JSON.stringify({
+        isActive: true,
+        newPassword: 'StaffReset!New2026',
+      }),
+    });
+    assert.equal(resetStaff.status, 200);
+
+    const oldPwLogin = await apiFetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'quay_a.staff', password: 'StaffInitial#2026' }),
+    });
+    assert.equal(oldPwLogin.status, 401);
+
+    const newPwLogin = await apiFetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'quay_a.staff', password: 'StaffReset!New2026' }),
+    });
+    assert.equal(newPwLogin.status, 200);
+    assert.equal(newPwLogin.body.displayName, 'Thu ngân Quầy A');
   });
 });

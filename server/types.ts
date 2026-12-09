@@ -167,8 +167,43 @@ export interface OrderCreateResponse {
   deduplicated: boolean;
 }
 
+export const STAFF_ROLES = ['admin', 'staff'] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
+
 export interface AdminUser {
   username: string;
+  displayName: string;
+  role: StaffRole;
+  isRootAdmin: boolean;
+}
+
+export interface StaffUserRecord {
+  id: string;
+  username: string;
+  displayName: string;
+  role: StaffRole;
+  isActive: boolean;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StaffUserInternalRecord extends StaffUserRecord {
+  passwordHash: string;
+}
+
+export interface CreateStaffUserPayload {
+  username: string;
+  displayName: string;
+  role: StaffRole;
+  password: string;
+}
+
+export interface UpdateStaffUserPatch {
+  displayName?: string;
+  role?: StaffRole;
+  isActive?: boolean;
+  newPassword?: string;
 }
 
 export interface AdminSessionRecord {
