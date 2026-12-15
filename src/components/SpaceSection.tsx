@@ -1,205 +1,54 @@
+import { zoneKeys } from '../lib/bookingZones.ts';
+import { useState } from 'react';
+import type { BookingZone } from '../types/commerce.ts';
 import venueJson from '@data/venue.json';
 import { getCopy } from '../i18n/copy.ts';
 import { pickLocale } from '../lib/formatters.ts';
 import type { Locale } from '../types/content.ts';
 import type { VenueData } from '../types/data.ts';
-import { ArrowRightIcon, CalendarIcon } from './Icons.tsx';
+import { ArrowRightIcon } from './Icons.tsx';
 import { ResponsiveImage } from './ResponsiveImage.tsx';
 
 const venueData: VenueData = venueJson;
 
-export interface SpaceSectionProps {
+interface SpaceSectionProps {
   locale: Locale;
+  onChoose: (zone: BookingZone) => void;
 }
 
-const HISTORY_COPY = {
-  vi: 'Hoạt động từ năm 1989 trong con hẻm biệt thự số 213A (số cũ 213Bis) Nam Kỳ Khởi Nghĩa, Cafe Phượng Các giữ lại khoảng sân cây lâu năm, hồ cá Koi và phòng máy lạnh yên tĩnh. Nay cùng chung khuôn viên với bếp chảo nóng Papaxốt Garden, khách có thể ngồi một bàn từ cà phê sáng tới bữa cơm xèo trưa tối.',
-  en: 'Open since 1989 inside the quiet 213A (formerly 213Bis) Nam Ky Khoi Nghia villa lane, Cafe Phượng Các preserves its shaded garden courtyard, koi pond deck, and air-conditioned indoor room. Sharing the compound with Papaxốt Garden, guests can move from morning coffee to hot skillet lunch or dinner without switching tables.',
-} as const;
-
-export function SpaceSection({ locale }: SpaceSectionProps) {
+export function SpaceSection({ locale, onChoose }: SpaceSectionProps) {
   const copy = getCopy(locale);
-  const zones = venueData.complex.zones;
-
-  const gardenZone = zones[0];
-  const entryAndKoiZone = zones[1];
-  const indoorAcZone = zones[2];
-  const papaxotZone = zones[3];
-
+  const { zones, heritageYear, parking, sharedModelNote } = venueData.complex;
+  const [selected, setSelected] = useState(0);
+  const zone = zones[selected];
+  const vi = locale === 'vi';
   return (
-    <section
-      id="khong-gian"
-      aria-labelledby="space-heading"
-      className="border-t border-[var(--border-hairline)] bg-[var(--bg-ground)] py-14 md:py-20"
-    >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
-          <div className="lg:col-span-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
-              {locale === 'vi'
-                ? `Từ năm ${venueData.complex.heritageYear} · ${copy.space.eyebrow}`
-                : `Since ${venueData.complex.heritageYear} · ${copy.space.eyebrow}`}
-            </p>
-            <h2
-              id="space-heading"
-              className="mt-2 font-display text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-[1.18] tracking-[-0.015em] text-[var(--ink-primary)]"
-            >
-              {copy.space.heading}
-            </h2>
-            <p className="mt-4 max-w-[62ch] text-base leading-relaxed text-[var(--ink-secondary)]">
-              {HISTORY_COPY[locale]}
-            </p>
-          </div>
-
-          <div className="space-y-3.5 lg:col-span-6">
-            <div className="rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ink-primary)]">
-                {copy.space.sharedRuleLabel}
-              </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                {pickLocale(venueData.complex.sharedModelNote, locale)}
-              </p>
-            </div>
-
-            <p className="rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] px-4 py-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
-              <span className="font-semibold text-[var(--ink-primary)]">
-                {copy.space.parkingLabel}:{' '}
-              </span>
-              {pickLocale(venueData.complex.parking, locale)}
-            </p>
-
-            <div className="flex flex-wrap gap-3 pt-1">
-              <a
-                href="#dat-ban"
-                className="btn-tactile btn-primary-light min-h-[44px] text-sm"
-              >
-                <CalendarIcon size={16} />
-                <span>{copy.nav.bookTable}</span>
-              </a>
-              <a
-                href="#thuc-don"
-                className="btn-tactile btn-secondary-light btn-arrow min-h-[44px] text-sm"
-              >
-                <span>{copy.hero.primaryCta}</span>
-                <ArrowRightIcon size={16} className="btn-arrow__icon" />
-              </a>
-            </div>
-          </div>
+    <section id="khong-gian" aria-labelledby="space-heading" data-surface="deep" className="tour">
+      <div className="tour-photo">
+        <ResponsiveImage src={zone.image} alt={pickLocale(zone.title, locale)} sizes="(min-width: 960px) 56vw, 100vw"
+          loading="lazy" pictureClassName="block h-full" className="h-full w-full object-cover" />
+        <span>0{selected + 1} / 0{zones.length}</span>
+      </div>
+      <div className="tour-copy">
+        <p className="tour-kicker">Phượng Các &nbsp; / &nbsp; {vi ? 'Từ' : 'Since'} {heritageYear}</p>
+        <h2 id="space-heading">{vi ? 'Một vòng ' : 'Around the '}<em>{vi ? 'khu vườn' : 'garden'}</em></h2>
+        <div className="tour-list" role="group" aria-label={copy.nav.space}>
+          {zones.map((item, i) => (
+            <button key={item.id} type="button" aria-pressed={selected === i} onClick={() => setSelected(i)}>
+              <span>0{i+1}</span>{copy.bookingForm.zones[zoneKeys[item.id]].label}
+              <ArrowRightIcon size={19} />
+            </button>
+          ))}
         </div>
-
-        {/* Row 1: 7/5 asymmetric split (4:3 garden + 3:4 entrance courtyard) */}
-        <div className="mt-10 grid grid-cols-1 gap-8 lg:mt-12 lg:grid-cols-12 lg:items-start">
-          {gardenZone && (
-            <article className="group lg:col-span-7">
-              <div className="mb-3.5 max-w-[58ch]">
-                <h3 className="text-lg font-semibold text-[var(--ink-primary)]">
-                  {pickLocale(gardenZone.title, locale)}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                  {pickLocale(gardenZone.summary, locale)}
-                </p>
-              </div>
-              <div className="photo-frame aspect-[4/3]">
-                <ResponsiveImage
-                  src="/images/garden-seating.jpg"
-                  width={1600}
-                  height={1200}
-                  sizes="(min-width: 1280px) 630px, (min-width: 1024px) 56vw, calc(100vw - 2rem)"
-                  alt={pickLocale(gardenZone.title, locale)}
-                  loading="lazy"
-                  decoding="async"
-                  pictureClassName="block h-full w-full"
-                  className="photo-frame__img"
-                />
-              </div>
-            </article>
-          )}
-
-          {entryAndKoiZone && (
-            <article className="group lg:col-span-5">
-              <div className="mb-3.5 max-w-[48ch]">
-                <h3 className="text-lg font-semibold text-[var(--ink-primary)]">
-                  {pickLocale(entryAndKoiZone.title, locale)}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                  {pickLocale(entryAndKoiZone.summary, locale)}
-                </p>
-              </div>
-              <div className="photo-frame aspect-[4/5] lg:aspect-[3/4]">
-                <ResponsiveImage
-                  src="/images/entrance-courtyard.jpg"
-                  width={1600}
-                  height={2133}
-                  sizes="(min-width: 1280px) 440px, (min-width: 1024px) 40vw, calc(100vw - 2rem)"
-                  alt={
-                    locale === 'vi'
-                      ? 'Lối vào 213A Nam Kỳ Khởi Nghĩa dẫn tới sân vườn và hồ cá Koi'
-                      : 'Entrance at 213A Nam Ky Khoi Nghia leading toward the garden and koi pond'
-                  }
-                  loading="lazy"
-                  decoding="async"
-                  pictureClassName="block h-full w-full"
-                  className="photo-frame__img"
-                />
-              </div>
-            </article>
-          )}
-        </div>
-
-        {/* Row 2: 5/7 inverted rhythm (4:3 indoor AC + 4:3 Papaxốt courtyard) */}
-        <div className="mt-10 grid grid-cols-1 gap-8 lg:mt-14 lg:grid-cols-12 lg:items-start">
-          {indoorAcZone && (
-            <article className="group lg:col-span-5">
-              <div className="mb-3.5 max-w-[48ch]">
-                <h3 className="text-lg font-semibold text-[var(--ink-primary)]">
-                  {pickLocale(indoorAcZone.title, locale)}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                  {pickLocale(indoorAcZone.summary, locale)}
-                </p>
-              </div>
-              <div className="photo-frame aspect-[4/3]">
-                <ResponsiveImage
-                  src="/images/indoor-ac-room.jpg"
-                  width={1600}
-                  height={1200}
-                  sizes="(min-width: 1280px) 440px, (min-width: 1024px) 40vw, calc(100vw - 2rem)"
-                  alt={pickLocale(indoorAcZone.title, locale)}
-                  loading="lazy"
-                  decoding="async"
-                  pictureClassName="block h-full w-full"
-                  className="photo-frame__img"
-                />
-              </div>
-            </article>
-          )}
-
-          {papaxotZone && (
-            <article className="group lg:col-span-7">
-              <div className="mb-3.5 max-w-[58ch]">
-                <h3 className="text-lg font-semibold text-[var(--ink-primary)]">
-                  {pickLocale(papaxotZone.title, locale)}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                  {pickLocale(papaxotZone.summary, locale)}
-                </p>
-              </div>
-              <div className="photo-frame aspect-[4/3]">
-                <ResponsiveImage
-                  src="/images/papaxot-courtyard.jpg"
-                  width={1600}
-                  height={1200}
-                  sizes="(min-width: 1280px) 630px, (min-width: 1024px) 56vw, calc(100vw - 2rem)"
-                  alt={pickLocale(papaxotZone.title, locale)}
-                  loading="lazy"
-                  decoding="async"
-                  pictureClassName="block h-full w-full"
-                  className="photo-frame__img"
-                />
-              </div>
-            </article>
-          )}
-        </div>
+        <p aria-live="polite">{pickLocale(zone.summary, locale)}</p>
+        <a href="#dat-ban" className="btn-tactile btn-primary-deep" onClick={() => onChoose(zoneKeys[zone.id])}>
+          {vi ? 'Đặt bàn ở đây' : 'Request this area'} <ArrowRightIcon size={18} />
+        </a>
+        <details>
+          <summary>{vi ? 'Gọi món và gửi xe' : 'Ordering and parking'}</summary>
+          <p>{pickLocale(sharedModelNote, locale)}</p>
+          <p>{pickLocale(parking, locale)}</p>
+        </details>
       </div>
     </section>
   );

@@ -30,7 +30,7 @@ export function CartFloatingBar({
   const copy = getCopy(locale);
   const modeLabel = copy.cart.fulfillmentOptions[fulfillmentMode].label;
   const ctaLabel =
-    locale === 'vi' ? 'Xem giỏ & gửi đơn' : 'View cart & order';
+    locale === 'vi' ? 'Xem giỏ' : 'View cart';
   const regionLabel =
     locale === 'vi' ? 'Tóm tắt giỏ món hiện tại' : 'Current order cart summary';
 
@@ -38,7 +38,7 @@ export function CartFloatingBar({
     <aside
       data-surface="deep"
       aria-label={regionLabel}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-deep-hairline)] bg-[var(--surface-deep)] text-[var(--ink-on-deep)] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 px-4"
+      className="order-dock fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-deep-hairline)] bg-[var(--surface-deep)] text-[var(--ink-on-deep)] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 px-4"
     >
       <div className="mx-auto max-w-6xl flex items-center justify-between gap-3">
         <div className="min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -48,7 +48,7 @@ export function CartFloatingBar({
 
           <p className="text-xs sm:text-sm text-[var(--ink-on-deep)] tabular">
             <span className="font-medium">
-              {summary.totalCount} {copy.cart.itemCountLabel}
+              {summary.totalCount} {locale === 'en' && summary.totalCount === 1 ? 'item' : copy.cart.itemCountLabel}
             </span>
             <span aria-hidden="true" className="mx-1.5 text-[var(--ink-on-deep-muted)]">
               ·

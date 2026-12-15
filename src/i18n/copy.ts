@@ -42,7 +42,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     },
     serviceModes: {
       eyebrow: 'Hình thức phục vụ',
-      heading: 'Ngồi tại bàn, mang về hoặc giao từ hai bếp',
+      heading: 'Bạn dùng món ở đâu?',
       subheading: 'Một giỏ món có thể gộp đồ uống Phượng Các, món bếp FOOD \'54 và chảo nóng Papaxốt Garden; đơn gửi đi sẽ tách phiếu theo từng bếp.',
       modes: {
         dine_in: {
@@ -86,8 +86,8 @@ export const COPY: Record<Locale, CopyBundle> = {
     },
     pairings: {
       eyebrow: 'Gợi ý theo khung giờ',
-      heading: 'Bàn ghép thực tế từ sáng đến tối',
-      subheading: 'Khách có thể chọn món từ hai thực đơn đặt chung một bàn, giá niêm yết cộng trực tiếp từ bảng món tại quán.',
+      heading: 'Món theo buổi',
+      subheading: 'Chọn một buổi để xem gợi ý món ăn và đồ uống đi cùng.',
       totalLabel: 'Tổng tạm tính',
       activeNowTag: 'Phù hợp giờ này',
       items: {
@@ -121,8 +121,8 @@ export const COPY: Record<Locale, CopyBundle> = {
     },
     menu: {
       eyebrow: 'Thực đơn niêm yết',
-      heading: 'Bảng món và bộ poster chính thức',
-      searchPlaceholder: 'Tìm tên món (không cần gõ dấu, ví dụ: bo xeo, bac xiu, bun rieu)...',
+      heading: 'Thực đơn',
+      searchPlaceholder: 'Tìm món từ hai bếp',
       searchLabel: 'Tìm món trong thực đơn',
       clearSearch: 'Xóa từ khóa',
       allCategories: 'Tất cả nhóm món',
@@ -156,7 +156,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     },
     reviews: {
       eyebrow: 'Ghi nhận trên Google Maps',
-      heading: 'Điểm đánh giá thực tế của hai địa điểm tại 213A',
+      heading: 'Khách ghé quán',
       subheading: 'Số liệu tổng hợp trực tiếp từ hồ sơ công khai trên Google Maps cho Cafe Phượng Các và Papaxốt Garden Nam Kỳ Khởi Nghĩa.',
       sourceNote: 'Bấm liên kết bên dưới để đọc nhận xét trực tiếp từ khách đã ghé quán trên Google Maps.',
       capturedAtLabel: 'Cập nhật tháng',
@@ -169,7 +169,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     },
     bookingForm: {
       eyebrow: 'Đặt bàn trước',
-      heading: 'Giữ chỗ sân vườn, hồ cá Koi hoặc phòng máy lạnh',
+      heading: 'Đặt bàn',
       subheading: 'Gửi khung giờ dự kiến và khu vực mong muốn. Nhân viên quầy sẽ gọi lại số điện thoại của bạn để xác nhận giữ bàn.',
       fields: {
         customerName: {
@@ -245,7 +245,7 @@ export const COPY: Record<Locale, CopyBundle> = {
       privacyNotice: 'Tên, số điện thoại và ghi chú chỉ dùng để nhân viên quán gọi xác nhận đặt bàn. Trang không thu thập thông tin thẻ hay thanh toán trực tuyến.',
     },
     cart: {
-      drawerTitle: 'Giỏ món chung bàn',
+      drawerTitle: 'Giỏ món của bạn',
       drawerAriaLabel: 'Giỏ món đặt tại bàn, mang về hoặc giao hàng',
       closeDrawerLabel: 'Đóng giỏ món',
       emptyTitle: 'Giỏ món đang trống',
@@ -255,7 +255,7 @@ export const COPY: Record<Locale, CopyBundle> = {
       removeItemLabel: 'Xóa món khỏi giỏ',
       increaseQtyLabel: 'Tăng số lượng',
       decreaseQtyLabel: 'Giảm số lượng',
-      itemNotePlaceholder: 'Ghi chú riêng cho món (ít đá, ít đường, thêm xốt...)',
+      itemNotePlaceholder: 'Ghi chú cho món này',
       clearCartLabel: 'Xóa toàn bộ giỏ',
       dualKitchenHeading: 'Tách phiếu tự động theo từng bếp',
       dualKitchenSummary: 'Đơn gồm món từ nhiều bếp sẽ tạo phiếu riêng cho từng quầy để chuẩn bị đồng thời.',
@@ -467,7 +467,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     },
     visit: {
       eyebrow: 'Địa chỉ & giờ mở cửa',
-      heading: 'Ghé quán tại 213A Nam Kỳ Khởi Nghĩa',
+      heading: 'Đường đến quán',
       addressHeading: 'Địa chỉ khuôn viên',
       copyAddress: 'Sao chép địa chỉ',
       copiedAddress: 'Đã sao chép',
@@ -533,7 +533,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     },
     serviceModes: {
       eyebrow: 'How we serve',
-      heading: 'Dine at one table, pick up, or order delivery',
+      heading: 'How would you like your order?',
       subheading: 'One cart can mix Phượng Các drinks, FOOD \'54 dishes, and Papaxốt skillets; submitted orders split cleanly into kitchen tickets.',
       modes: {
         dine_in: {
@@ -577,8 +577,8 @@ export const COPY: Record<Locale, CopyBundle> = {
     },
     pairings: {
       eyebrow: 'Ordered by time of day',
-      heading: 'Four practical shared-table pairings',
-      subheading: 'Every item below is pulled directly from both live menus and summed at listed counter prices.',
+      heading: 'From morning to evening',
+      subheading: 'Choose a time of day to see a food and drink pairing.',
       totalLabel: 'Listed total',
       activeNowTag: 'Fits this hour',
       items: {
@@ -612,8 +612,8 @@ export const COPY: Record<Locale, CopyBundle> = {
     },
     menu: {
       eyebrow: 'Verified menu ledger',
-      heading: 'Full price list and official posters',
-      searchPlaceholder: 'Search dishes or drinks (accent-free works, e.g. bo xeo, bac xiu)...',
+      heading: 'Menu',
+      searchPlaceholder: 'Search both kitchens',
       searchLabel: 'Search menu items',
       clearSearch: 'Clear search',
       allCategories: 'All categories',
@@ -647,7 +647,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     },
     reviews: {
       eyebrow: 'Public Google Maps ratings',
-      heading: 'Verified listings for both kitchens at 213A',
+      heading: 'Guest ratings',
       subheading: 'Ratings and review counts pulled directly from the public Google Maps profiles for Cafe Phượng Các and Papaxốt Garden Nam Ky Khoi Nghia.',
       sourceNote: 'Follow the links below to read individual visitor reviews directly on Google Maps.',
       capturedAtLabel: 'Checked',
@@ -660,7 +660,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     },
     bookingForm: {
       eyebrow: 'Table reservation',
-      heading: 'Request a garden, koi pond, or indoor table',
+      heading: 'Book a table',
       subheading: 'Choose your arrival time and preferred seating area. Staff at the 213A counter will call your phone number to confirm availability.',
       fields: {
         customerName: {
@@ -736,7 +736,7 @@ export const COPY: Record<Locale, CopyBundle> = {
       privacyNotice: 'Your name, phone number, and note are used only for staff to call and confirm your table. No payment or card details are collected on this site.',
     },
     cart: {
-      drawerTitle: 'Shared-table order cart',
+      drawerTitle: 'Your order',
       drawerAriaLabel: 'Order cart for dine-in, takeaway, or delivery',
       closeDrawerLabel: 'Close order cart',
       emptyTitle: 'Your cart is empty',
@@ -746,7 +746,7 @@ export const COPY: Record<Locale, CopyBundle> = {
       removeItemLabel: 'Remove item',
       increaseQtyLabel: 'Increase quantity',
       decreaseQtyLabel: 'Decrease quantity',
-      itemNotePlaceholder: 'Item note (less ice, less sugar, extra sauce...)',
+      itemNotePlaceholder: 'Add a note for this item',
       clearCartLabel: 'Clear cart',
       dualKitchenHeading: 'Grouped by kitchen ticket',
       dualKitchenSummary: 'Orders spanning both brands automatically generate separate kitchen tickets for coordinated prep.',
@@ -958,7 +958,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     },
     visit: {
       eyebrow: 'Visit & directions',
-      heading: 'Find us at 213A Nam Ky Khoi Nghia',
+      heading: 'Getting here',
       addressHeading: 'Compound address',
       copyAddress: 'Copy address',
       copiedAddress: 'Copied',

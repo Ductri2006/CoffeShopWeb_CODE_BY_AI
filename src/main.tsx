@@ -2,6 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/garden.css';
+import './styles/experience.css';
 import { App } from './App.tsx';
 
 const rootElement = document.getElementById('root');

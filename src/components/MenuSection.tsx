@@ -329,43 +329,17 @@ export function MenuSection({
     }
   }, [currentCategories]);
 
-  // Update activeCategoryId as user scrolls through categories
+  const visibleCategory =
+    currentCategories.find(cat => cat.id === activeCategoryId) ?? currentCategories[0];
   useEffect(() => {
-    if (
-      activeTab === 'posters' ||
-      isFiltering ||
-      typeof IntersectionObserver === 'undefined'
-    ) {
-      return undefined;
+    const rail = categoryRailRef.current;
+    const active = rail?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!rail || !active) return;
+    const offset = active.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+    if (offset < 0 || offset + active.offsetWidth > rail.clientWidth) {
+      rail.scrollLeft += offset - (rail.clientWidth - active.offsetWidth) / 2;
     }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort(
-            (a, b) => a.boundingClientRect.top - b.boundingClientRect.top,
-          );
-        const topMatch = visible[0]?.target.getAttribute('data-cat-id');
-        if (topMatch) {
-          setActiveCategoryId(topMatch);
-        }
-      },
-      {
-        rootMargin: '-140px 0px -55% 0px',
-        threshold: 0,
-      },
-    );
-
-    for (const cat of currentCategories) {
-      const el = categorySectionRefs.current.get(cat.id);
-      if (el) {
-        observer.observe(el);
-      }
-    }
-
-    return () => observer.disconnect();
-  }, [activeTab, isFiltering, currentCategories]);
+  }, [visibleCategory, isFiltering]);
 
   // Notify parent when lightbox opens or closes
   useEffect(() => {
@@ -560,15 +534,8 @@ export function MenuSection({
 
   const handleCategoryRailClick = (categoryId: string) => {
     setActiveCategoryId(categoryId);
-    const section = categorySectionRefs.current.get(categoryId);
-    if (section) {
-      const reduced =
-        typeof window !== 'undefined' &&
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      section.scrollIntoView({
-        behavior: reduced ? 'auto' : 'smooth',
-        block: 'start',
-      });
+    if (categoryRailRef.current && categoryRailRef.current.getBoundingClientRect().top < 90) {
+      setPendingScrollCategory({ brandId: activeBrandKey, categoryId, nonce: Date.now() });
     }
   };
 
@@ -615,7 +582,7 @@ export function MenuSection({
           ? 'Gợi ý quán'
           : 'House pick';
     return (
-      <span className="inline-flex items-center rounded-[2px] bg-[#CEE2C8] px-1.5 py-0.5 text-[11px] font-semibold text-[#123B37]">
+      <span className="inline-flex items-center rounded-[2px] bg-[var(--bg-sage-mid)] px-1.5 py-0.5 text-[11px] font-semibold text-[#123B37]">
         {label}
       </span>
     );
@@ -629,7 +596,6 @@ export function MenuSection({
     rowIndex,
     subtitleLabel,
     categorySubtitle,
-    compactLayout = false,
   }: {
     itemId: string;
     brandId: BrandKey;
@@ -638,7 +604,6 @@ export function MenuSection({
     rowIndex: number;
     subtitleLabel?: string;
     categorySubtitle?: string;
-    compactLayout?: boolean;
   }) => {
     const itemKey = `${brandId}:${category.id}:${item.name.vi}`;
     const isHighlighted = highlightedItemKey === itemKey;
@@ -658,14 +623,6 @@ export function MenuSection({
       });
     };
 
-    const rowLayoutClass = compactLayout
-      ? 'flex-col sm:flex-row lg:flex-col sm:items-center lg:items-stretch'
-      : 'flex-col sm:flex-row sm:items-center';
-
-    const controlRowClass = compactLayout
-      ? 'flex items-center justify-between sm:justify-end lg:justify-between gap-2.5 shrink-0'
-      : 'flex items-center justify-between sm:justify-end gap-2.5 shrink-0';
-
     return (
       <div
         key={`${itemId}:${rowIndex}`}
@@ -678,11 +635,11 @@ export function MenuSection({
             itemRowRefs.current.delete(itemKey);
           }
         }}
-        className={`min-h-[56px] flex justify-between gap-2.5 sm:gap-3 py-3 px-2 -mx-2 rounded-[3px] border-b border-[var(--border-hairline)] transition-colors duration-200 ${rowLayoutClass} ${
+        className={`min-h-[56px] flex justify-between gap-2.5 sm:gap-3 py-3 px-2 -mx-2 rounded-[3px] border-b border-[var(--border-hairline)] transition-colors duration-200 dish-row ${
           isHighlighted ? 'bg-[var(--bg-sage-soft)]' : ''
         }`}
       >
-        <div className="flex items-start gap-3 min-w-0 flex-1">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           {item.image ? (
             <button
               type="button"
@@ -708,7 +665,7 @@ export function MenuSection({
               <ResponsiveImage
                 src={item.image}
                 variant="thumb"
-                sizes="52px"
+                sizes="68px"
                 alt={itemName}
                 width={52}
                 height={52}
@@ -727,27 +684,20 @@ export function MenuSection({
               </span>
               {renderTagBadge(item.tag)}
               {isVegetarian ? (
-                <span className="inline-flex items-center rounded-[2px] bg-[#CEE2C8] px-1.5 py-0.5 text-[11px] font-semibold text-[#123B37]">
+                <span className="inline-flex items-center rounded-[2px] bg-[var(--bg-sage-mid)] px-1.5 py-0.5 text-[11px] font-semibold text-[#123B37]">
                   {locale === 'vi' ? 'Chay' : 'Veg'}
                 </span>
               ) : null}
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ink-secondary)]">
-              <span
-                className={
-                  brandId === 'papaxot_garden'
-                    ? 'inline-flex items-center rounded-[2px] border border-[var(--accent-skillet)]/30 bg-[var(--bg-ground)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--accent-skillet-ink)]'
-                    : 'inline-flex items-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]'
-                }
-              >
-                {KITCHEN_BADGE_LABEL[brandId]}
-              </span>
-              {categorySubtitle ? <span>{categorySubtitle}</span> : null}
-            </div>
+            {categorySubtitle && (
+              <div className="mt-1 text-xs text-[var(--ink-secondary)]">
+                {KITCHEN_BADGE_LABEL[brandId]} · {categorySubtitle}
+              </div>
+            )}
           </div>
         </div>
 
-        <div className={controlRowClass}>
+        <div className="dish-actions">
           <span className="tabular shrink-0 text-sm sm:text-base font-semibold text-[var(--ink-primary)]">
             {formatVnd(item.price)}
           </span>
@@ -759,8 +709,8 @@ export function MenuSection({
               aria-label={`${copy.menu.addToCartLabel}: ${itemName}`}
               className="btn-tactile btn-tactile-compact btn-secondary-light min-h-[44px] px-3 text-xs sm:text-sm whitespace-nowrap shrink-0"
             >
-              <PlusIcon size={14} className="shrink-0" />
-              <span>{copy.menu.addToCartLabel}</span>
+              <PlusIcon size={18} className="shrink-0" />
+              <span className="sr-only">{copy.menu.addToCartLabel}</span>
             </button>
           ) : (
             <div
@@ -807,35 +757,24 @@ export function MenuSection({
       className="bg-[var(--bg-ground)] py-14 md:py-20 border-t border-[var(--border-hairline)]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        {/* Heading FIRST — no uppercase eyebrow above H2 */}
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div className="menu-intro" data-surface="deep">
           <div className="max-w-2xl">
             <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--ink-primary)] tracking-tight leading-tight">
               {copy.menu.heading}
             </h2>
+            <p>{locale === 'vi' ? `${totalMenuCount} món từ hai bếp` : `${totalMenuCount} dishes and drinks from two kitchens`}</p>
           </div>
         </div>
 
         {status.isTuesday ? (
-          <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] px-4 py-3">
-            <div className="flex items-start sm:items-center gap-2.5">
-              <span className="inline-flex items-center rounded-[2px] bg-[#B85228] px-2 py-0.5 text-xs font-semibold text-[#F4F7F2] tabular shrink-0">
-                69.000đ
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-[var(--ink-primary)]">
-                  {copy.status.tuesdayBannerTitle}
-                </p>
-                <p className="text-xs sm:text-sm text-[var(--ink-secondary)]">
-                  {copy.status.tuesdayBannerBody}
-                </p>
-              </div>
-            </div>
-          </div>
+          <details className="tuesday-menu">
+            <summary>{copy.status.tuesdayBannerTitle} · 69.000đ</summary>
+            <p>{copy.status.tuesdayBannerBody}</p>
+          </details>
         ) : null}
 
         {/* 3-mode clip-path dual-layer segmented switcher */}
-        <div className="mt-7 relative rounded-[3px] bg-[var(--bg-sage-mid)] p-1 border border-[var(--border-hairline)]">
+        <div className="brand-tabs relative p-1">
           <div
             role="tablist"
             aria-label={copy.menu.heading}
@@ -889,8 +828,8 @@ export function MenuSection({
           </div>
         </div>
 
-        {/* Search & quick filters (visible on food/drink tabs, or switches out of posters on input) */}
-        <div className="mt-5 space-y-3">
+        {/* Search switches out of the poster gallery. */}
+        <div className="menu-tools">
           <div className="relative">
             <label htmlFor={searchInputId} className="sr-only">
               {copy.menu.searchLabel}
@@ -926,60 +865,64 @@ export function MenuSection({
             ) : null}
           </div>
 
-          {/* 1-tap suggestion buttons when search query is empty */}
-          {query.trim().length === 0 ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {QUICK_SEARCH_SUGGESTIONS[locale].map((term) => (
-                <button
-                  key={term}
-                  type="button"
-                  onClick={() => {
-                    setQuery(term);
-                    if (activeTab === 'posters') {
-                      setInstantTabSwap(false);
-                      setActiveTab('phuong_cac');
-                    }
-                  }}
-                  className="btn-tactile btn-chip min-h-[44px] text-xs sm:text-sm"
-                >
-                  {term}
-                </button>
-              ))}
-            </div>
-          ) : null}
+          <details className="menu-filters">
+            <summary>{locale === 'vi' ? 'Bộ lọc' : 'Filters'}{quickFilter !== 'all' ? ' (1)' : ''}</summary>
+            <div>
+              {query.trim().length === 0 ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {QUICK_SEARCH_SUGGESTIONS[locale].map((term) => (
+                    <button
+                      key={term}
+                      type="button"
+                      onClick={() => {
+                        setQuery(term);
+                        if (activeTab === 'posters') {
+                          setInstantTabSwap(false);
+                          setActiveTab('phuong_cac');
+                        }
+                      }}
+                      className="btn-tactile btn-chip min-h-[44px] text-xs sm:text-sm"
+                    >
+                      {term}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
 
-          {/* 4 Quick Filter Chips */}
-          {activeTab !== 'posters' ? (
-            <div
-              role="group"
-              aria-label={copy.menu.allCategories}
-              className="flex flex-wrap items-center gap-2"
-            >
-              {quickFilterOptions.map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  aria-pressed={quickFilter === chip.id}
-                  onClick={() => {
-                    setQuickFilter(chip.id);
-                    if (chip.id === 'all' && !hasTextQuery) {
-                      setSearchBothBrands(false);
-                    }
-                  }}
-                  className="btn-tactile btn-chip min-h-[44px] gap-2"
+              {/* 4 Quick Filter Chips */}
+              {activeTab !== 'posters' ? (
+                <div
+                  role="group"
+                  aria-label={copy.menu.allCategories}
+                  className="flex flex-wrap items-center gap-2"
                 >
-                  {chip.icon}
-                  <span>{chip.label}</span>
-                </button>
-              ))}
+                  {quickFilterOptions.map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      aria-pressed={quickFilter === chip.id}
+                      onClick={() => {
+                        setQuickFilter(chip.id);
+                        if (chip.id === 'all' && !hasTextQuery) {
+                          setSearchBothBrands(false);
+                        }
+                      }}
+                      className="btn-tactile btn-chip min-h-[44px] gap-2"
+                    >
+                      {chip.icon}
+                      <span>{chip.label}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
-          ) : null}
+          </details>
         </div>
       </div>
 
       {/* Sticky Category Rail (only in drink/food view when not filtering) */}
       {activeTab !== 'posters' && !isFiltering && currentCategories.length > 0 ? (
-        <div className="sticky top-14 md:top-16 z-30 mt-6 bg-[#F4F7F2]/95 border-y border-[var(--border-hairline)]">
+        <div className="menu-rail sticky top-14 md:top-16 z-30 mt-6 bg-[var(--bg-ground)] border-y border-[var(--border-hairline)]">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="relative flex items-center gap-2 py-2.5">
               {railScrollState.canScrollLeft ? (
@@ -1007,7 +950,7 @@ export function MenuSection({
                     <button
                       key={cat.id}
                       type="button"
-                      aria-pressed={activeCategoryId === cat.id}
+                      aria-pressed={visibleCategory?.id === cat.id}
                       onClick={() => handleCategoryRailClick(cat.id)}
                       className="btn-tactile btn-chip min-h-[44px] shrink-0"
                     >
@@ -1019,13 +962,13 @@ export function MenuSection({
                 {railScrollState.canScrollLeft ? (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-[#F4F7F2] via-[#F4F7F2]/85 to-transparent"
+                    className="pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-[var(--bg-ground)] via-[var(--bg-ground)]/85 to-transparent"
                   />
                 ) : null}
                 {railScrollState.canScrollRight ? (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 right-0 w-9 bg-gradient-to-l from-[#F4F7F2] via-[#F4F7F2]/85 to-transparent"
+                    className="pointer-events-none absolute inset-y-0 right-0 w-9 bg-gradient-to-l from-[var(--bg-ground)] via-[var(--bg-ground)]/85 to-transparent"
                   />
                 ) : null}
               </div>
@@ -1111,8 +1054,8 @@ export function MenuSection({
                   <CloseIcon size={15} className="shrink-0" />
                   <span>
                     {locale === 'vi'
-                      ? `Xóa bộ lọc · Hiện đủ ${showCrossBrandScope ? totalMenuCount : currentBrandItemCount} món`
-                      : `Clear filter · Show all ${showCrossBrandScope ? totalMenuCount : currentBrandItemCount}`}
+                      ? `Xóa bộ lọc`
+                      : `Clear filters`}
                   </span>
                 </button>
               </div>
@@ -1224,7 +1167,7 @@ export function MenuSection({
           /* Editorial 4/8 Brand Ledger */
           <div className="pt-6">
             {currentBrand ? (
-              <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-[var(--border-hairline)] text-sm text-[var(--ink-secondary)]">
+              <div className="kitchen-info flex flex-wrap items-center gap-2 text-sm text-[var(--ink-secondary)]">
                 {activeTab === 'papaxot_garden' ? (
                   <UtensilsIcon size={16} />
                 ) : (
@@ -1238,108 +1181,82 @@ export function MenuSection({
               </div>
             ) : null}
 
-            {activeTab === 'papaxot_garden' && bannerPoster ? (
-              <div className="pt-6">
-                <button
-                  type="button"
-                  onClick={() => openPosterLightbox(bannerPoster.id)}
-                  aria-label={`${copy.menu.openPosterLabel}: ${pickLocale(bannerPoster.title, locale)}`}
-                  className="group photo-frame btn-tactile p-0 block w-full overflow-hidden"
-                >
-                  <ResponsiveImage
-                    src={bannerPoster.image}
-                    sizes="(min-width: 1280px) 1088px, calc(100vw - 2rem)"
-                    alt={pickLocale(bannerPoster.title, locale)}
-                    loading="lazy"
-                    decoding="async"
-                    pictureClassName="block h-full w-full"
-                    className="photo-frame__img aspect-[1600/592]"
-                  />
-                </button>
-              </div>
-            ) : null}
+            {visibleCategory && (
+              <section
+                key={visibleCategory.id}
+                id={`menu-cat-${visibleCategory.id}`}
+                data-cat-id={visibleCategory.id}
+                ref={(el) => {
+                  if (el) {
+                    categorySectionRefs.current.set(visibleCategory.id, el);
+                  } else {
+                    categorySectionRefs.current.delete(visibleCategory.id);
+                  }
+                }}
+                className="scroll-mt-16 py-7 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start"
+              >
+                <div className="menu-side lg:col-span-4 lg:sticky lg:top-36">
+                  <h3 className="font-display text-2xl font-semibold text-[var(--ink-primary)] leading-snug">
+                    {pickLocale(visibleCategory.name, locale)}
+                  </h3>
+                  {visibleCategory.note ? (
+                    <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+                      {pickLocale(visibleCategory.note, locale)}
+                    </p>
+                  ) : null}
 
-            <div className="divide-y divide-[var(--border-hairline)]">
-              {currentCategories.map((category) => {
-                const brandId: BrandKey =
-                  activeTab === 'papaxot_garden'
-                    ? 'papaxot_garden'
-                    : 'phuong_cac';
-                const catName = pickLocale(category.name, locale);
-                const useTwoCols = category.items.length >= 8;
-
-                return (
-                  <section
-                    key={category.id}
-                    id={`menu-cat-${category.id}`}
-                    data-cat-id={category.id}
-                    ref={(el) => {
-                      if (el) {
-                        categorySectionRefs.current.set(category.id, el);
-                      } else {
-                        categorySectionRefs.current.delete(category.id);
+                  {visibleCategory.image ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openCategoryImagesLightbox(visibleCategory, activeBrandKey)
                       }
-                    }}
-                    className="scroll-mt-36 py-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start"
-                  >
-                    <div className="lg:col-span-4 lg:sticky lg:top-36">
-                      <h3 className="font-display text-2xl font-semibold text-[var(--ink-primary)] leading-snug">
-                        {catName}
-                      </h3>
-                      {category.note ? (
-                        <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-                          {pickLocale(category.note, locale)}
-                        </p>
-                      ) : null}
+                      aria-label={`${copy.menu.openPosterLabel}: ${pickLocale(visibleCategory.name, locale)}`}
+                      className={`group photo-frame btn-tactile p-0 mt-4 block w-full ${getCategoryPhotoFrameClass(
+                        visibleCategory.image,
+                      )}`}
+                    >
+                      <ResponsiveImage
+                        src={visibleCategory.image}
+                        sizes="(min-width: 1024px) 360px, min(92vw, 360px)"
+                        alt={pickLocale(visibleCategory.name, locale)}
+                        loading="lazy"
+                        decoding="async"
+                        pictureClassName="block h-full w-full"
+                        className="photo-frame__img"
+                      />
+                    </button>
+                  ) : null}
+                </div>
 
-                      {category.image ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openCategoryImagesLightbox(category, brandId)
-                          }
-                          aria-label={`${copy.menu.openPosterLabel}: ${catName}`}
-                          className={`group photo-frame btn-tactile p-0 mt-4 block w-full ${getCategoryPhotoFrameClass(
-                            category.image,
-                          )}`}
-                        >
-                          <ResponsiveImage
-                            src={category.image}
-                            sizes="(min-width: 1024px) 360px, min(92vw, 360px)"
-                            alt={catName}
-                            loading="lazy"
-                            decoding="async"
-                            pictureClassName="block h-full w-full"
-                            className="photo-frame__img"
-                          />
-                        </button>
-                      ) : null}
-                    </div>
-
-                    <div className="lg:col-span-8">
-                      <div
-                        className={
-                          useTwoCols
-                            ? 'grid grid-cols-1 lg:grid-cols-2 gap-x-8'
-                            : 'grid grid-cols-1'
-                        }
-                      >
-                        {category.items.map((item, idx) =>
-                          renderMenuItemRow({
-                            itemId: `${brandId}:${category.id}:${idx}`,
-                            brandId,
-                            category,
-                            item,
-                            rowIndex: idx,
-                            compactLayout: useTwoCols,
-                          }),
-                        )}
-                      </div>
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
+                <div className="lg:col-span-8">
+                  <div className="menu-lines">
+                    {visibleCategory.items.map((item, idx) =>
+                      renderMenuItemRow({
+                        itemId: `${activeBrandKey}:${visibleCategory.id}:${idx}`,
+                        brandId: activeBrandKey,
+                        category: visibleCategory,
+                        item,
+                        rowIndex: idx,
+                      }),
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+            {visibleCategory && currentCategories.length > 1 && (
+              <div className="category-next">
+                {[-1, 1].map(delta => {
+                  const n = currentCategories.length;
+                  const cat = currentCategories[(currentCategories.indexOf(visibleCategory) + delta + n) % n];
+                  return (
+                    <button key={delta} type="button" onClick={() => handleJumpToCategory(activeBrandKey, cat.id)}>
+                      {delta < 0 ? '← ' : ''}{pickLocale(cat.name, locale)}{delta > 0 ? ' →' : ''}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 

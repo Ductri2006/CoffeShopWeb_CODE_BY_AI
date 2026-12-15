@@ -333,13 +333,17 @@ def check_dist_index_html(root: Path) -> list[str]:
     ):
         errors.append('dist/index.html: missing <meta name="page-kind" content="place">')
 
-    if "Fraunces" not in html:
-        errors.append("dist/index.html: missing Google Fonts reference for Fraunces")
-
-    if "Be+Vietnam+Pro" not in html and "Be Vietnam Pro" not in html:
-        errors.append(
-            "dist/index.html: missing Google Fonts reference for Be Vietnam Pro"
-        )
+    fonts = root / "dist" / "fonts"
+    sheet = fonts / "fonts.css"
+    if 'href="/fonts/fonts.css"' not in html or not sheet.is_file():
+        errors.append("dist/index.html: missing local font stylesheet")
+    else:
+        css = sheet.read_text(encoding="utf-8")
+        for family, style in (("lora", "normal"), ("lora", "italic"), ("archivo", "normal")):
+            for subset in ("latin", "latin-ext", "vietnamese"):
+                name = f"{family}-{subset}-wght-{style}.woff2"
+                if name not in css or not (fonts / name).is_file():
+                    errors.append(f"dist/fonts: missing font or reference for {name}")
 
     return errors
 
@@ -600,8 +604,8 @@ def check_responsive_perf_and_headers(root: Path) -> list[str]:
             errors.append("dist/index.html: no <img> tags found in prerendered HTML")
         high_priority_count = 0
         above_fold_eager_tokens = (
-            "logo-phuong-cac-dark",
-            "koi-pond-deck",
+            "logo-phuong-cac-light",
+            "papaxot-courtyard",
             "pc-iced-coffee-duo",
         )
         for idx, tag in enumerate(img_tags, start=1):
@@ -627,12 +631,12 @@ def check_responsive_perf_and_headers(root: Path) -> list[str]:
             )
 
         hero_match = re.search(
-            r'<img\b[^>]*src=["\'][^"\']*koi-pond-deck[^"\']*["\'][^>]*>',
+            r'<img\b[^>]*src=["\'][^"\']*papaxot-courtyard[^"\']*["\'][^>]*>',
             html_text,
             re.IGNORECASE,
         )
         if not hero_match:
-            errors.append("dist/index.html: missing hero koi-pond-deck <img>")
+            errors.append("dist/index.html: missing hero papaxot-courtyard <img>")
         else:
             hero_tag = hero_match.group(0)
             if not re.search(r'loading=["\']eager["\']', hero_tag, re.IGNORECASE):
@@ -652,7 +656,7 @@ def check_responsive_perf_and_headers(root: Path) -> list[str]:
 
         footer_logo_match = re.search(
             r'<img\b[^>]*src=["\'][^"\']*logo-phuong-cac-light[^"\']*["\'][^>]*>',
-            html_text,
+            html_text.partition("<footer")[2],
             re.IGNORECASE,
         )
         if not footer_logo_match:
@@ -672,12 +676,12 @@ def check_responsive_perf_and_headers(root: Path) -> list[str]:
 
         head_match = re.search(r"<head\b[^>]*>(.*?)</head>", html_text, re.IGNORECASE | re.DOTALL)
         if not head_match or not re.search(
-            r'<link\b[^>]*rel=["\']preload["\'][^>]*type=["\']image/avif["\'][^>]*koi-pond-deck',
+            r'<link\b[^>]*rel=["\']preload["\'][^>]*type=["\']image/avif["\'][^>]*papaxot-courtyard',
             head_match.group(1),
             re.IGNORECASE,
         ):
             errors.append(
-                "dist/index.html: <head> missing AVIF preload link for koi-pond-deck"
+                "dist/index.html: <head> missing AVIF preload link for papaxot-courtyard"
             )
 
         desc_match = re.search(

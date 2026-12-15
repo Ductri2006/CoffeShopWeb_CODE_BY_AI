@@ -165,7 +165,7 @@ export function PairingStrip({
       className="border-t border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] py-14 md:py-20"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl">
+        <div className="pairing-head">
           <p className="text-xs font-semibold tracking-wide text-[var(--ink-secondary)] uppercase">
             {copy.pairings.eyebrow}
           </p>
@@ -188,7 +188,7 @@ export function PairingStrip({
         <div
           role="group"
           aria-label={copy.pairings.eyebrow}
-          className="mt-7 flex flex-wrap gap-2.5"
+          className="pairing-times"
         >
           {pairings.map((pairing) => {
             const pillMeta = copy.pairings.items[pairing.id];
@@ -230,7 +230,7 @@ export function PairingStrip({
         </div>
 
         {/* Asymmetric 12-col split: ledger breakdown left, real photo right */}
-        <div className="mt-6 grid grid-cols-1 overflow-hidden rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] lg:grid-cols-12">
+        <div className="pairing-spread">
           <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 lg:col-span-6">
             <div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[var(--ink-secondary)]">
@@ -338,7 +338,7 @@ export function PairingStrip({
             ) : null}
           </div>
 
-          <div className="flex p-3 sm:p-4 lg:col-span-6 lg:pl-0">
+          <div className="pairing-photo">
             <div className="photo-frame aspect-[4/3] w-full md:aspect-auto lg:min-h-[380px]">
               <ResponsiveImage
                 src={selectedPairing.image}

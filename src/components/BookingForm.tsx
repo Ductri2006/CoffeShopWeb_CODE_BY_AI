@@ -17,7 +17,9 @@ import {
 export interface BookingFormProps {
   locale: Locale;
   venue: VenueData;
-  defaultZone?: BookingZone;
+  zoneRequest?: { zone: BookingZone };
+  zoneOrBrand: BookingZone;
+  setZoneOrBrand: (zone: BookingZone) => void;
 }
 
 const BOOKING_ZONE_ORDER: readonly BookingZone[] = [
@@ -108,7 +110,9 @@ function isValidPhone(raw: string): boolean {
 export function BookingForm({
   locale,
   venue,
-  defaultZone = 'garden_courtyard',
+  zoneRequest,
+  zoneOrBrand,
+  setZoneOrBrand,
 }: BookingFormProps) {
   const copy = getCopy(locale);
   const headingId = useId();
@@ -122,21 +126,24 @@ export function BookingForm({
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
-  const [zoneOrBrand, setZoneOrBrand] = useState<BookingZone>(defaultZone);
   const [bookingDate, setBookingDate] = useState('');
   const [bookingTime, setBookingTime] = useState('');
   const [minDateHcm, setMinDateHcm] = useState('');
   const [guestCountInput, setGuestCountInput] = useState('2');
   const [note, setNote] = useState('');
 
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const errorId = useId();
+  const [validationError, setValidationError] = useState<{ field: string; message: string } | null>(null);
+  const errorProps = (field: string) => validationError?.field === field
+    ? { 'aria-invalid': true, 'aria-describedby': errorId }
+    : {};
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmedBooking, setConfirmedBooking] =
     useState<BookingRecord | null>(null);
 
   const idempotencyKeyRef = useRef<string>(createIdempotencyKey());
-  const userEditedZoneRef = useRef(false);
+
 
   useEffect(() => {
     const today = getHcmTodayDateString();
@@ -147,10 +154,14 @@ export function BookingForm({
   }, []);
 
   useEffect(() => {
-    if (!userEditedZoneRef.current) {
-      setZoneOrBrand(defaultZone);
+    if (zoneRequest) {
+      setZoneOrBrand(zoneRequest.zone);
+      setConfirmedBooking(null);
+      setValidationError(null);
+      setSubmitError(null);
+      idempotencyKeyRef.current = createIdempotencyKey();
     }
-  }, [defaultZone]);
+  }, [zoneRequest, setZoneOrBrand]);
 
   function rotateIdempotencyKey() {
     idempotencyKeyRef.current = createIdempotencyKey();
@@ -175,28 +186,29 @@ export function BookingForm({
     trimmedNote?: string;
   } | {
     ok: false;
+    field: string;
     message: string;
   } {
     const trimmedName = customerName.trim();
     if (!trimmedName) {
-      return { ok: false, message: copy.bookingForm.validation.nameRequired };
+      return { ok: false, field: 'customerName', message: copy.bookingForm.validation.nameRequired };
     }
     if (trimmedName.length > 120) {
-      return { ok: false, message: copy.bookingForm.validation.nameTooLong };
+      return { ok: false, field: 'customerName', message: copy.bookingForm.validation.nameTooLong };
     }
 
     if (!isValidPhone(customerPhone)) {
-      return { ok: false, message: copy.bookingForm.validation.phoneInvalid };
+      return { ok: false, field: 'customerPhone', message: copy.bookingForm.validation.phoneInvalid };
     }
 
     if (!bookingDate.trim()) {
-      return { ok: false, message: copy.bookingForm.validation.dateRequired };
+      return { ok: false, field: 'bookingDate', message: copy.bookingForm.validation.dateRequired };
     }
     if (!bookingTime.trim()) {
-      return { ok: false, message: copy.bookingForm.validation.timeRequired };
+      return { ok: false, field: 'bookingTime', message: copy.bookingForm.validation.timeRequired };
     }
     if (!isFutureHcmDateTime(bookingDate, bookingTime)) {
-      return { ok: false, message: copy.bookingForm.validation.pastDateTime };
+      return { ok: false, field: 'bookingDate', message: copy.bookingForm.validation.pastDateTime };
     }
 
     const parsedGuests = Number(guestCountInput);
@@ -207,13 +219,13 @@ export function BookingForm({
     ) {
       return {
         ok: false,
-        message: copy.bookingForm.validation.guestCountInvalid,
+        field: 'guestCount', message: copy.bookingForm.validation.guestCountInvalid,
       };
     }
 
     const trimmedNote = note.trim();
     if (trimmedNote.length > 500) {
-      return { ok: false, message: copy.bookingForm.validation.noteTooLong };
+      return { ok: false, field: 'note', message: copy.bookingForm.validation.noteTooLong };
     }
 
     return {
@@ -233,7 +245,14 @@ export function BookingForm({
 
     const check = validateForm();
     if (!check.ok) {
-      setValidationError(check.message);
+      setValidationError(check);
+      const input = event.currentTarget.elements.namedItem(check.field);
+      if (input instanceof HTMLElement) {
+        requestAnimationFrame(() => {
+          input.focus({ preventScroll: true });
+          input.scrollIntoView({ block: 'center' });
+        });
+      }
       setSubmitError(null);
       return;
     }
@@ -293,7 +312,7 @@ export function BookingForm({
     return (
       <div
         aria-labelledby={headingId}
-        className="rounded-[3px] border border-[var(--border-deep-hairline)] bg-[var(--surface-deep-raised)] p-5 text-[var(--ink-on-deep)] sm:p-7"
+        className="booking-sheet"
       >
         <div className="flex items-start gap-3 border-b border-[var(--border-deep-hairline)] pb-5">
           <CheckCircleIcon
@@ -385,10 +404,10 @@ export function BookingForm({
   return (
     <div
       aria-labelledby={headingId}
-      className="rounded-[3px] border border-[var(--border-deep-hairline)] bg-[var(--surface-deep-raised)] p-5 text-[var(--ink-on-deep)] sm:p-7"
+      className="booking-sheet"
     >
       <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--accent-luminous)]">
-        {copy.bookingForm.eyebrow}
+        Phượng Các &nbsp; / &nbsp; 213A
       </p>
       <h3
         id={headingId}
@@ -412,6 +431,7 @@ export function BookingForm({
             <input
               id={nameId}
               name="customerName"
+              {...errorProps('customerName')}
               type="text"
               required
               maxLength={120}
@@ -421,6 +441,9 @@ export function BookingForm({
               placeholder={copy.bookingForm.fields.customerName.placeholder}
               className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/70"
             />
+            {validationError?.field === 'customerName' && (
+              <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
+            )}
           </div>
 
           <div>
@@ -433,6 +456,7 @@ export function BookingForm({
             <input
               id={phoneId}
               name="customerPhone"
+              {...errorProps('customerPhone')}
               type="tel"
               inputMode="tel"
               required
@@ -444,6 +468,9 @@ export function BookingForm({
               placeholder={copy.bookingForm.fields.customerPhone.placeholder}
               className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm tabular text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/70"
             />
+            {validationError?.field === 'customerPhone' && (
+              <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
+            )}
           </div>
         </div>
 
@@ -459,7 +486,6 @@ export function BookingForm({
             name="zoneOrBrand"
             value={zoneOrBrand}
             onChange={(e) => {
-              userEditedZoneRef.current = true;
               handleFieldChange(
                 setZoneOrBrand,
                 e.target.value as BookingZone,
@@ -490,6 +516,7 @@ export function BookingForm({
             <input
               id={dateId}
               name="bookingDate"
+              {...errorProps('bookingDate')}
               type="date"
               required
               min={minDateHcm || undefined}
@@ -497,6 +524,9 @@ export function BookingForm({
               onChange={(e) => handleFieldChange(setBookingDate, e.target.value)}
               className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm tabular text-[var(--ink-primary)]"
             />
+            {validationError?.field === 'bookingDate' && (
+              <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
+            )}
           </div>
 
           <div>
@@ -510,12 +540,16 @@ export function BookingForm({
             <input
               id={timeId}
               name="bookingTime"
+              {...errorProps('bookingTime')}
               type="time"
               required
               value={bookingTime}
               onChange={(e) => handleFieldChange(setBookingTime, e.target.value)}
               className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm tabular text-[var(--ink-primary)]"
             />
+            {validationError?.field === 'bookingTime' && (
+              <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
+            )}
           </div>
 
           <div>
@@ -529,6 +563,7 @@ export function BookingForm({
             <input
               id={guestsId}
               name="guestCount"
+              {...errorProps('guestCount')}
               type="number"
               inputMode="numeric"
               min={1}
@@ -541,6 +576,9 @@ export function BookingForm({
               }
               className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm tabular text-[var(--ink-primary)]"
             />
+            {validationError?.field === 'guestCount' && (
+              <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
+            )}
           </div>
         </div>
 
@@ -554,6 +592,7 @@ export function BookingForm({
           <textarea
             id={noteId}
             name="note"
+            {...errorProps('note')}
             rows={2}
             maxLength={500}
             value={note}
@@ -561,17 +600,10 @@ export function BookingForm({
             placeholder={copy.bookingForm.fields.note.placeholder}
             className="mt-1.5 w-full rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/70"
           />
+          {validationError?.field === 'note' && (
+            <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
+          )}
         </div>
-
-        {validationError && (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-[3px] border border-[#F2B8B5]/70 bg-[var(--surface-deep)] px-3.5 py-3 text-sm text-[#FADCD9]"
-          >
-            <AlertCircleIcon size={18} className="mt-0.5 shrink-0" />
-            <span>{validationError}</span>
-          </div>
-        )}
 
         {submitError && (
           <div

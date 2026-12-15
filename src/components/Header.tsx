@@ -33,11 +33,19 @@ export function Header({
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const track = () => setScrolled(window.scrollY > 24);
+    track();
+    window.addEventListener('scroll', track, { passive: true });
+    return () => window.removeEventListener('scroll', track);
+  }, []);
+
   const navLinks = [
     { href: '#khong-gian', label: copy.nav.space },
     { href: '#thuc-don', label: copy.nav.menu },
     { href: '#danh-gia', label: copy.nav.reviews },
-    { href: '#dat-ban', label: copy.nav.directions },
+    { href: '#chi-duong', label: copy.nav.directions },
   ];
 
   const phuongCacPhone = venueData.brands.phuong_cac.phone;
@@ -76,7 +84,8 @@ export function Header({
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40 h-14 border-b border-[var(--border-hairline)] bg-[var(--bg-ground)] md:h-16"
+      className="garden-header fixed inset-x-0 top-0 z-40"
+      data-solid={scrolled || mobileMenuOpen}
     >
       <a
         href="#main-content"
@@ -85,14 +94,14 @@ export function Header({
         {copy.nav.skipToContent}
       </a>
 
-      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
+      <div className="garden-bar flex h-full items-center justify-between gap-2">
         <a
           href="#top"
           aria-label={pickLocale(venueData.complex.name, locale)}
           className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center rounded-[3px]"
         >
           <ResponsiveImage
-            src="/images/logo-phuong-cac-dark.png"
+            src="/images/logo-phuong-cac-light.png"
             width={480}
             height={169}
             sizes="(min-width: 768px) 104px, 80px"
@@ -122,30 +131,11 @@ export function Header({
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 md:gap-2.5">
-          <div
-            role="group"
-            aria-label={copy.nav.languageAriaLabel}
-            className="inline-grid grid-cols-2 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-[2px]"
-          >
-            {(['vi', 'en'] as const).map((code) => {
-              const active = locale === code;
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onLocaleChange(code)}
-                  className={`btn-tactile btn-tactile-compact min-h-[44px] min-w-[44px] rounded-[2px] px-2 text-xs font-semibold tracking-wide transition-colors duration-150 ${
-                    active
-                      ? 'bg-[var(--surface-deep)] text-[var(--ink-on-deep)]'
-                      : 'bg-transparent text-[var(--ink-primary)] hover:bg-[var(--bg-sage-mid)]'
-                  }`}
-                >
-                  {code.toUpperCase()}
-                </button>
-              );
-            })}
-          </div>
+          <button type="button" className="min-h-11 min-w-11 text-sm font-semibold"
+            aria-label={locale === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt'}
+            onClick={() => onLocaleChange(locale === 'vi' ? 'en' : 'vi')}>
+            {locale === 'vi' ? 'EN' : 'VI'}
+          </button>
 
           <button
             type="button"
@@ -153,10 +143,10 @@ export function Header({
             aria-label={`${copy.nav.cart} (${cartCount})`}
             className="btn-tactile btn-tactile-compact btn-secondary-light inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[3px] px-2.5 text-xs font-semibold md:px-3"
           >
-            <ShoppingBagIcon size={16} />
-            <span className="hidden lg:inline">{copy.nav.cart}</span>
+            <ShoppingBagIcon size={20} />
+            <span className="sr-only">{copy.nav.cart}</span>
             <span
-              aria-hidden="true"
+              aria-hidden="true" hidden={cartCount === 0}
               className={`tabular inline-flex h-5 min-w-[20px] items-center justify-center rounded-[2px] px-1 text-[11px] font-bold ${
                 cartCount > 0
                   ? 'bg-[var(--accent-luminous)] text-[var(--ink-primary)]'
@@ -170,7 +160,7 @@ export function Header({
           <a
             href="#dat-ban"
             data-primary-cta="true"
-            className="btn-tactile btn-primary-light hidden min-h-[44px] whitespace-nowrap text-sm lg:inline-flex"
+            className="garden-book min-h-11 items-center whitespace-nowrap text-sm"
           >
             <span>{copy.nav.bookTable}</span>
           </a>

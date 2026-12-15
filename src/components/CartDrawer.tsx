@@ -424,6 +424,11 @@ export function CartDrawer({
     const { payload, errors } = buildValidatedPayload();
     setFieldErrors(errors);
     if (!payload) {
+      requestAnimationFrame(() => {
+        const invalid = dialogRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        invalid?.focus({ preventScroll: true });
+        invalid?.scrollIntoView({ block: 'center' });
+      });
       return;
     }
 
@@ -451,6 +456,8 @@ export function CartDrawer({
       setNoteDrafts({});
       onClearCart();
       setSubmittedOrder(order);
+      dialogRef.current?.querySelector('.order-scroll')?.scrollTo(0, 0);
+      closeBtnRef.current?.focus();
       onOrderSubmitted?.(order);
     } catch (err) {
       if (err instanceof ApiClientError) {
@@ -538,7 +545,7 @@ export function CartDrawer({
       aria-modal="true"
       aria-labelledby={titleId}
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex justify-end outline-none"
+      className="order-overlay fixed inset-0 z-50 flex justify-end outline-none"
     >
       {/* Backdrop */}
       <div
@@ -548,7 +555,7 @@ export function CartDrawer({
       />
 
       {/* Drawer panel */}
-      <div className="relative z-10 flex h-full w-full max-w-lg flex-col bg-[var(--bg-ground)] text-[var(--ink-primary)] border-l border-[var(--border-hairline)] shadow-2xl">
+      <div className="order-panel relative z-10 flex h-full w-full flex-col bg-[var(--bg-ground)] text-[var(--ink-primary)] border-l border-[var(--border-hairline)] shadow-2xl">
         {/* Sticky header */}
         <header className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-ground)] px-4 sm:px-6 py-3.5 shrink-0">
           <div className="min-w-0">
@@ -560,12 +567,21 @@ export function CartDrawer({
             </h2>
             {!submittedOrder && summary.totalCount > 0 ? (
               <p className="mt-0.5 text-xs sm:text-sm text-[var(--ink-secondary)] tabular">
-                {summary.totalCount} {copy.cart.itemCountLabel} ·{' '}
+                {summary.totalCount} {locale === 'en' && summary.totalCount === 1 ? 'item' : copy.cart.itemCountLabel} ·{' '}
                 {formatVnd(summary.subtotalVnd)}
               </p>
             ) : null}
           </div>
 
+          {!submittedOrder && cartLines.length > 0 && (
+            <button type="button" className="order-jump" onClick={() => {
+              const mode = document.getElementById('order-mode');
+              mode?.scrollIntoView({ block: 'start' });
+              mode?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+            }}>
+              {locale === 'vi' ? 'Nhận món' : 'Order details'} ↓
+            </button>
+          )}
           <button
             ref={closeBtnRef}
             type="button"
@@ -578,7 +594,7 @@ export function CartDrawer({
         </header>
 
         {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
+        <div className="order-scroll flex-1 overflow-y-auto">
           {submittedOrder ? (
             /* Confirmation Receipt */
             <div className="space-y-5">
@@ -774,7 +790,7 @@ export function CartDrawer({
             </div>
           ) : cartLines.length === 0 ? (
             /* Empty Cart State */
-            <div className="my-8 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-6 text-center space-y-4">
+            <div className="empty-order text-center space-y-5">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] text-[var(--ink-primary)]">
                 <ShoppingBagIcon size={22} />
               </div>
@@ -818,7 +834,7 @@ export function CartDrawer({
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-secondary)]">
-                    {summary.totalCount} {copy.cart.itemCountLabel}
+                    {summary.totalCount} {locale === 'en' && summary.totalCount === 1 ? 'item' : copy.cart.itemCountLabel}
                   </span>
                   <button
                     type="button"
@@ -837,7 +853,7 @@ export function CartDrawer({
                   <section
                     key={group.brandId}
                     aria-label={copy.cart.kitchenNames[group.brandId]}
-                    className="rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-ground)] overflow-hidden"
+                    className="order-kitchen"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-sage-soft)] px-3.5 py-2.5 border-b border-[var(--border-hairline)]">
                       <div className="flex items-center gap-2 min-w-0">
@@ -872,11 +888,11 @@ export function CartDrawer({
                           <li key={line.itemId} className="py-3 space-y-2.5">
                             <div className="flex items-start gap-3">
                               {line.image ? (
-                                <div className="photo-frame w-[52px] h-[52px] shrink-0">
+                                <div className="photo-frame size-16 shrink-0">
                                   <ResponsiveImage
                                     src={line.image}
                                     variant="thumb"
-                                    sizes="52px"
+                                    sizes="64px"
                                     alt={itemName}
                                     width={52}
                                     height={52}
@@ -981,7 +997,7 @@ export function CartDrawer({
               </div>
 
               {/* Fulfillment Mode Selector */}
-              <fieldset className="space-y-2.5">
+              <fieldset className="space-y-2.5" id="order-mode">
                 <legend className="text-sm font-semibold text-[var(--ink-primary)]">
                   {copy.cart.fulfillmentHeading}
                 </legend>
@@ -1252,7 +1268,7 @@ export function CartDrawer({
               </div>
 
               {/* Subtotal & Delivery Fee Summary */}
-              <div className="rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-sage-soft)] p-3.5 space-y-2 text-sm">
+              <div className="order-summary space-y-2 text-sm">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[var(--ink-secondary)]">
                     {copy.cart.subtotalLabel}

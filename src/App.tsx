@@ -37,7 +37,7 @@ import {
   updateCartQty,
 } from './lib/cartStore.ts';
 import { getComplexLiveStatus } from './lib/venueStatus.ts';
-import type { CartLine, FulfillmentMode } from './types/commerce.ts';
+import type { CartLine, FulfillmentMode, BookingZone } from './types/commerce.ts';
 import type { Locale } from './types/content.ts';
 import type { ComplexLiveStatus, MenuData, VenueData } from './types/data.ts';
 
@@ -68,6 +68,7 @@ export function App() {
   const [status, setStatus] = useState<ComplexLiveStatus>(() =>
     getComplexLiveStatus(venueData, SSR_BASELINE_DATE),
   );
+  const [zoneRequest, setZoneRequest] = useState<{ zone: BookingZone }>();
   const [fulfillmentMode, setFulfillmentMode] =
     useState<FulfillmentMode>('dine_in');
   const [cartLines, setCartLines] = useState<CartLine[]>(() =>
@@ -232,18 +233,18 @@ export function App() {
 
         <main id="main-content" tabIndex={-1} className="outline-none">
           <Hero locale={locale} status={status} />
-          <ServiceModeSection
-            locale={locale}
-            fulfillmentMode={fulfillmentMode}
-            onSelectMode={handleSelectFulfillmentMode}
-            onJumpToMenu={scrollToMenu}
-          />
           <FeaturedDishesSection
             locale={locale}
             cartLines={cartLines}
             onAddToCart={handleAddToCart}
             onUpdateQty={handleUpdateQty}
             onSeeAllMenu={scrollToMenu}
+          />
+          <ServiceModeSection
+            locale={locale}
+            fulfillmentMode={fulfillmentMode}
+            onSelectMode={handleSelectFulfillmentMode}
+            onJumpToMenu={scrollToMenu}
           />
           <PairingStrip
             locale={locale}
@@ -263,9 +264,9 @@ export function App() {
             onAddToCart={handleAddToCart}
             onUpdateQty={handleUpdateQty}
           />
-          <SpaceSection locale={locale} />
+          <SpaceSection locale={locale} onChoose={zone => setZoneRequest({ zone })} />
           <ReviewsSection locale={locale} venue={venueData} />
-          <VisitSection locale={locale} status={status} venue={venueData} />
+          <VisitSection zoneRequest={zoneRequest} locale={locale} status={status} venue={venueData} />
         </main>
 
         <Footer locale={locale} venue={venueData} />

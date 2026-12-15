@@ -396,7 +396,7 @@ export function PosterLightbox({
       aria-labelledby={titleId}
       tabIndex={-1}
       data-surface="deep"
-      className="fixed inset-0 z-50 flex flex-col justify-between p-3 sm:p-5 outline-none"
+      className="menu-viewer fixed inset-0 z-50 flex flex-col justify-between p-3 sm:p-5 outline-none"
     >
       {/* Backdrop */}
       <div
@@ -404,7 +404,7 @@ export function PosterLightbox({
         aria-hidden="true"
         onClick={onClose}
         style={backdropStyle}
-        className="absolute inset-0 bg-[#0B2522]/92"
+        className="absolute inset-0 bg-[#101d18]/95"
       />
 
       {/* Top toolbar */}
