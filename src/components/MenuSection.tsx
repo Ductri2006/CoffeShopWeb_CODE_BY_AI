@@ -119,7 +119,7 @@ const KITCHEN_BADGE_LABEL: Record<BrandKey, string> = {
 
 export interface MenuSectionProps {
   locale: Locale;
-  status: ComplexLiveStatus;
+  status: ComplexLiveStatus | null;
   menu: MenuData;
   jumpTarget: MenuJumpTarget | null;
   onClearJumpTarget: () => void;
@@ -766,7 +766,7 @@ export function MenuSection({
           </div>
         </div>
 
-        {status.isTuesday ? (
+        {status?.isTuesday ? (
           <details className="tuesday-menu">
             <summary>{copy.status.tuesdayBannerTitle} · 69.000đ</summary>
             <p>{copy.status.tuesdayBannerBody}</p>

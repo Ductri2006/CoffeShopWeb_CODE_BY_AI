@@ -36,6 +36,7 @@ import {
   defaultPairingForClock,
   evaluateBrandStatus,
   getComplexLiveStatus,
+  getServiceSummary,
   getHcmClockParts,
 } from '../src/lib/venueStatus.ts';
 import {
@@ -91,6 +92,39 @@ describe('formatters', () => {
     assert.equal(Array.from(truncatedEmoji).length, 37);
     assert.ok(truncatedEmoji.endsWith('…'));
     assert.doesNotThrow(() => encodeURIComponent(truncatedEmoji));
+  });
+});
+
+describe('Service band in Saigon time', () => {
+  const at = (time: string, locale: 'vi' | 'en' = 'vi') =>
+    getServiceSummary(getComplexLiveStatus(venueData, new Date(`2026-12-15T${time}:00+07:00`)), locale);
+
+  it('stays neutral before hydration and distinguishes today from tomorrow', () => {
+    assert.equal(getServiceSummary(null, 'vi').state, 'pending');
+    assert.equal(at('23:26').detail, 'Mở lại lúc 07:00 ngày mai');
+    assert.equal(at('00:00').detail, 'Mở lúc 07:00 hôm nay');
+    assert.equal(at('06:59').state, 'closed');
+  });
+
+  it('uses inclusive opening and exclusive closing times for both kitchens', () => {
+    assert.equal(at('07:00').title, 'Phượng Các đang mở');
+    assert.equal(at('08:59').detail, 'Papaxốt mở lúc 09:00');
+    assert.equal(at('09:00').title, 'Cả hai bếp đang phục vụ');
+    assert.equal(at('20:59').state, 'open');
+    assert.equal(at('21:00').state, 'closing');
+    assert.equal(at('21:29').title, 'Cả hai bếp đang phục vụ');
+    assert.equal(at('21:30').detail, 'Papaxốt đã đóng cửa');
+    assert.equal(at('21:59').title, 'Phượng Các đang mở');
+    assert.equal(at('22:00').state, 'closing');
+    assert.match(at('22:15').title, /15 phút/);
+    assert.equal(at('22:29').state, 'closing');
+    assert.equal(at('22:30').title, 'Đã đóng cửa');
+  });
+
+  it('shows the active kitchen and the next opening in English', () => {
+    assert.equal(at('08:15', 'en').detail, 'Papaxốt opens at 09:00');
+    assert.equal(at('21:45', 'en').detail, 'Papaxốt is closed');
+    assert.equal(at('23:26', 'en').detail, 'Reopens tomorrow at 07:00');
   });
 });
 

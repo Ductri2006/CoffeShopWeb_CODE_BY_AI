@@ -48,9 +48,6 @@ const menuData: MenuData = menuJson;
 
 const LOCALE_STORAGE_KEY = 'pc-locale';
 const CLOCK_REFRESH_MS = 60_000;
-// Deterministic HCMC noon baseline so SSR HTML and initial client hydration match bit-for-bit.
-const SSR_BASELINE_DATE = new Date('2026-06-15T05:00:00Z');
-
 const PAGE_TITLES: Record<Locale, string> = {
   vi: 'Phượng Các Cafe & Food × Papaxốt Garden — 213A Nam Kỳ Khởi Nghĩa',
   en: 'Phượng Các Cafe & Food × Papaxốt Garden — 213A Nam Ky Khoi Nghia',
@@ -65,9 +62,8 @@ export function App() {
   const [locale, setLocale] = useState<Locale>('vi');
   // Always start false so Node SSR renders the public 9-section landing page and matches hydration.
   const [isAdminRoute, setIsAdminRoute] = useState(false);
-  const [status, setStatus] = useState<ComplexLiveStatus>(() =>
-    getComplexLiveStatus(venueData, SSR_BASELINE_DATE),
-  );
+  // Prerendered HTML cannot know the visitor's arrival time.
+  const [status, setStatus] = useState<ComplexLiveStatus | null>(null);
   const [zoneRequest, setZoneRequest] = useState<{ zone: BookingZone }>();
   const [fulfillmentMode, setFulfillmentMode] =
     useState<FulfillmentMode>('dine_in');
@@ -182,13 +178,22 @@ export function App() {
     if (isAdminRoute) {
       return undefined;
     }
-    setStatus(getComplexLiveStatus(venueData));
-    const timerId = window.setInterval(() => {
-      setStatus(getComplexLiveStatus(venueData));
-    }, CLOCK_REFRESH_MS);
-
+    let timer: number;
+    const refresh = () => {
+      window.clearTimeout(timer);
+      const now = new Date();
+      setStatus(getComplexLiveStatus(venueData, now));
+      timer = window.setTimeout(refresh, CLOCK_REFRESH_MS - now.getTime() % CLOCK_REFRESH_MS);
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('focus', refresh);
     return () => {
-      window.clearInterval(timerId);
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('pageshow', refresh);
+      window.removeEventListener('focus', refresh);
     };
   }, [isAdminRoute]);
 

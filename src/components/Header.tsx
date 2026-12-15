@@ -5,6 +5,8 @@ import { pickLocale } from '../lib/formatters.ts';
 import type { Locale } from '../types/content.ts';
 import type { VenueData } from '../types/data.ts';
 import {
+  CheckIcon,
+  ChevronRightIcon,
   CloseIcon,
   MenuIcon,
   PhoneIcon,
@@ -31,6 +33,21 @@ export function Header({
   const drawerId = useId();
   const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const languageId = useId();
+  const languageButton = useRef<HTMLButtonElement>(null);
+  const languagePicker = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!languageOpen) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node && !languagePicker.current?.contains(event.target)) {
+        setLanguageOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [languageOpen]);
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [scrolled, setScrolled] = useState(false);
@@ -131,11 +148,51 @@ export function Header({
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 md:gap-2.5">
-          <button type="button" className="min-h-11 min-w-11 text-sm font-semibold"
-            aria-label={locale === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt'}
-            onClick={() => onLocaleChange(locale === 'vi' ? 'en' : 'vi')}>
-            {locale === 'vi' ? 'EN' : 'VI'}
-          </button>
+          <div
+            className="language-picker"
+            ref={languagePicker}
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setLanguageOpen(false);
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Escape' && languageOpen) {
+                setLanguageOpen(false);
+                languageButton.current?.focus();
+              }
+            }}
+          >
+            <button
+              type="button"
+              ref={languageButton}
+              aria-label={`${copy.nav.languageAriaLabel} · ${locale.toUpperCase()}`}
+              aria-expanded={languageOpen}
+              aria-controls={languageId}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setLanguageOpen(open => !open);
+              }}
+            >
+              {locale.toUpperCase()} <ChevronRightIcon size={14} className="rotate-90" />
+            </button>
+            <div id={languageId} hidden={!languageOpen} role="group" aria-label={copy.nav.languageAriaLabel}>
+              {(['vi', 'en'] as const).map(code => (
+                <button
+                  key={code}
+                  type="button"
+                  lang={code}
+                  aria-pressed={locale === code}
+                  onClick={() => {
+                    onLocaleChange(code);
+                    setLanguageOpen(false);
+                    languageButton.current?.focus();
+                  }}
+                >
+                  {code === 'vi' ? 'Tiếng Việt' : 'English'}
+                  {locale === code && <CheckIcon size={16} />}
+                </button>
+              ))}
+            </div>
+          </div>
 
           <button
             type="button"

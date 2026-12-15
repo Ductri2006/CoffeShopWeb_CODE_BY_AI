@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { getCopy } from '../i18n/copy.ts';
 import { getCartSummary } from '../lib/cartStore.ts';
 import { formatVnd } from '../lib/formatters.ts';
@@ -18,7 +19,20 @@ export function CartFloatingBar({
   fulfillmentMode,
   onOpenCart,
 }: CartFloatingBarProps) {
-  if (cartLines.length === 0) {
+  // The header cart remains available while the opening hours are in view.
+  const [atHero, setAtHero] = useState(true);
+  useEffect(() => {
+    const hero = document.getElementById('top');
+    if (!hero || typeof IntersectionObserver === 'undefined') {
+      setAtHero(false);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setAtHero(entry.isIntersecting));
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
+
+  if (atHero || cartLines.length === 0) {
     return null;
   }
 

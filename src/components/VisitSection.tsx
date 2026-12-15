@@ -28,7 +28,7 @@ import { ResponsiveImage } from './ResponsiveImage.tsx';
 export interface VisitSectionProps {
   zoneRequest?: { zone: BookingZone };
   locale: Locale;
-  status: ComplexLiveStatus;
+  status: ComplexLiveStatus | null;
   venue: VenueData;
 }
 
@@ -37,10 +37,11 @@ type VisitMediaTab = 'entrance' | 'map';
 const COPY_RESET_MS = 1800;
 
 function getStatusPresentation(
-  brandStatus: BrandLiveStatus,
+  brandStatus: BrandLiveStatus | undefined,
   locale: Locale,
 ): { label: string; dotClass: string; textClass: string } {
   const copy = getCopy(locale);
+  if (!brandStatus) return { label: '…', dotClass: 'bg-transparent', textClass: '' };
   const labels: Record<BrandOpenState, string> = {
     open: copy.status.open,
     opening_soon: copy.status.openingSoon,
@@ -115,8 +116,8 @@ export function VisitSection({ locale, status, venue, zoneRequest }: VisitSectio
   const papaxot = venue.brands.papaxot_garden;
   const fullAddress = `${venue.complex.address.street}, ${pickLocale(venue.complex.address.wardCurrent, locale)}`;
 
-  const phuongCacStatus = getStatusPresentation(status.phuong_cac, locale);
-  const papaxotStatus = getStatusPresentation(status.papaxot_garden, locale);
+  const phuongCacStatus = getStatusPresentation(status?.phuong_cac, locale);
+  const papaxotStatus = getStatusPresentation(status?.papaxot_garden, locale);
 
   const mapEmbedUrl = `https://maps.google.com/maps?q=${venue.complex.coordinates.lat},${venue.complex.coordinates.lng}&z=17&output=embed`;
 

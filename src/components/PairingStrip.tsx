@@ -24,7 +24,7 @@ export interface MenuJumpTarget {
 
 export interface PairingStripProps {
   locale: Locale;
-  status: ComplexLiveStatus;
+  status: ComplexLiveStatus | null;
   menu: MenuData;
   onJumpToItem: (target: MenuJumpTarget) => void;
   onAddPairingToCart?: (lines: CartLine[]) => void;
@@ -70,9 +70,7 @@ export function PairingStrip({
   const copy = getCopy(locale);
   const pairings = useMemo(() => resolvePairings(menu), [menu]);
   const flattenedMenu = useMemo(() => flattenMenuItems(menu), [menu]);
-  const [selectedId, setSelectedId] = useState<PairingId>(
-    () => status.defaultPairingId,
-  );
+  const [selectedId, setSelectedId] = useState<PairingId | null>(null);
   const [addedPairingId, setAddedPairingId] = useState<PairingId | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
 
@@ -85,7 +83,7 @@ export function PairingStrip({
   }, []);
 
   const selectedPairing =
-    pairings.find((entry) => entry.id === selectedId) ?? pairings[0];
+    pairings.find((entry) => entry.id === (selectedId ?? status?.defaultPairingId)) ?? pairings[0];
 
   const pairingCartLines = useMemo<CartLine[]>(() => {
     if (!selectedPairing) return [];
@@ -122,7 +120,7 @@ export function PairingStrip({
     (item) => item.brandId === 'papaxot_garden',
   );
   const showLateNightKitchenNote =
-    hasPapaxotItem &&
+    status && hasPapaxotItem &&
     (status.papaxot_garden.state === 'closing_soon' ||
       status.papaxot_garden.state === 'closed');
 
@@ -137,7 +135,7 @@ export function PairingStrip({
   const addPairingLabel =
     locale === 'vi' ? 'Thêm bộ gợi ý vào giỏ' : 'Add pairing to cart';
 
-  const kitchenScheduleSummary =
+  const kitchenScheduleSummary = !status ? '' :
     locale === 'vi'
       ? `Phượng Các & FOOD '54: ${formatHourRange(status.phuong_cac.open, status.phuong_cac.close)} · Papaxốt Garden: ${formatHourRange(status.papaxot_garden.open, status.papaxot_garden.close)} · Gọi chung tại một bàn`
       : `Phượng Các & FOOD '54: ${formatHourRange(status.phuong_cac.open, status.phuong_cac.close)} · Papaxốt Garden: ${formatHourRange(status.papaxot_garden.open, status.papaxot_garden.close)} · Order together at one table`;
@@ -193,7 +191,7 @@ export function PairingStrip({
           {pairings.map((pairing) => {
             const pillMeta = copy.pairings.items[pairing.id];
             const isSelected = pairing.id === selectedPairing.id;
-            const isActiveNow = pairing.id === status.defaultPairingId;
+            const isActiveNow = pairing.id === status?.defaultPairingId;
 
             return (
               <button

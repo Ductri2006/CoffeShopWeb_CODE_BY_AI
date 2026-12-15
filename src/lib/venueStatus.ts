@@ -1,4 +1,4 @@
-import type { PairingId } from '../types/content.ts';
+import type { Locale, PairingId } from '../types/content.ts';
 import type {
   BrandHours,
   BrandLiveStatus,
@@ -133,5 +133,46 @@ export function getComplexLiveStatus(
     hcmTimeLabel: clock.timeLabel,
     hcmMinutes: clock.totalMinutes,
     defaultPairingId: defaultPairingForClock(date),
+  };
+}
+
+// The two daily schedules overlap. Phượng Các opens first and closes last.
+export function getServiceSummary(status: ComplexLiveStatus | null, locale: Locale) {
+  const vi = locale === 'vi';
+  if (!status) {
+    return { state: 'pending', title: vi ? 'Giờ phục vụ hôm nay' : 'Today’s hours', detail: '' };
+  }
+  const { phuong_cac: pc, papaxot_garden: px, hcmMinutes } = status;
+  const serving = (brand: BrandLiveStatus) =>
+    brand.state === 'open' || brand.state === 'closing_soon';
+
+  if (!serving(pc)) {
+    const tomorrow = hcmMinutes >= parseClockMinutes(pc.close);
+    return {
+      state: 'closed',
+      title: vi ? (tomorrow ? 'Đã đóng cửa' : 'Chưa mở cửa') : 'Closed',
+      detail: tomorrow
+        ? (vi ? `Mở lại lúc ${pc.open} ngày mai` : `Reopens tomorrow at ${pc.open}`)
+        : (vi ? `Mở lúc ${pc.open} hôm nay` : `Opens today at ${pc.open}`),
+    };
+  }
+  if (serving(px)) {
+    return {
+      state: px.state === 'closing_soon' ? 'closing' : 'open',
+      title: vi ? 'Cả hai bếp đang phục vụ' : 'Both kitchens are open',
+      detail: px.state === 'closing_soon'
+        ? (vi ? `Papaxốt sắp đóng cửa lúc ${px.close}` : `Papaxốt closes soon at ${px.close}`)
+        : (vi ? `Phượng Các đến ${pc.close} · Papaxốt đến ${px.close}` : `Phượng Các until ${pc.close} · Papaxốt until ${px.close}`),
+    };
+  }
+  const closing = pc.state === 'closing_soon';
+  return {
+    state: closing ? 'closing' : 'open',
+    title: closing
+      ? (vi ? `Phượng Các sắp đóng cửa · Còn ${pc.minutesUntilChange} phút` : `Phượng Các closes in ${pc.minutesUntilChange} min`)
+      : (vi ? 'Phượng Các đang mở' : 'Phượng Các is open'),
+    detail: hcmMinutes < parseClockMinutes(px.open)
+      ? (vi ? `Papaxốt mở lúc ${px.open}` : `Papaxốt opens at ${px.open}`)
+      : (vi ? 'Papaxốt đã đóng cửa' : 'Papaxốt is closed'),
   };
 }
