@@ -33,6 +33,8 @@ import {
 } from '../src/lib/formatters.ts';
 import { resolvePairings } from '../src/lib/pairings.ts';
 import {
+  activePairingAt,
+  kitchenNotice,
   defaultPairingForClock,
   evaluateBrandStatus,
   getComplexLiveStatus,
@@ -163,6 +165,39 @@ describe('venueStatus (Asia/Ho_Chi_Minh)', () => {
     );
   });
 
+  it('distinguishes upcoming pairings from the four live windows in HCMC', () => {
+    for (const [time, active, preview] of [
+      ['00:03', undefined, 'morning-garden'],
+      ['06:59', undefined, 'morning-garden'],
+      ['07:00', 'morning-garden', 'morning-garden'],
+      ['10:30', undefined, 'sizzling-lunch'],
+      ['11:00', 'sizzling-lunch', 'sizzling-lunch'],
+      ['13:30', undefined, 'laptop-afternoon'],
+      ['14:00', 'laptop-afternoon', 'laptop-afternoon'],
+      ['17:00', undefined, 'evening-table'],
+      ['17:30', 'evening-table', 'evening-table'],
+      ['21:29', 'evening-table', 'evening-table'],
+      ['21:30', undefined, 'morning-garden'],
+      ['23:59', undefined, 'morning-garden'],
+    ] as const) {
+      const status = getComplexLiveStatus(venueData, new Date(`2026-12-16T${time}:00+07:00`));
+      assert.equal(activePairingAt(status.hcmMinutes), active, time);
+      assert.equal(status.defaultPairingId, preview, time);
+    }
+  });
+
+  it('only warns about kitchens in the order and rolls over at midnight', () => {
+    const at = (time: string) => getComplexLiveStatus(venueData, new Date(`2026-12-16T${time}:00+07:00`));
+    assert.equal(kitchenNotice(at('21:30'), 'vi', ['phuong_cac']), '');
+    assert.match(kitchenNotice(at('21:30'), 'vi', ['papaxot_garden']), /09:00 ngày mai/);
+    assert.match(kitchenNotice(at('22:30'), 'en', ['phuong_cac']), /07:00 tomorrow/);
+    const both = kitchenNotice(at('00:00'), 'vi', ['phuong_cac', 'papaxot_garden', 'phuong_cac']);
+    assert.equal(both.match(/07:00 hôm nay/g)?.length, 1);
+    assert.match(both, /09:00 hôm nay/);
+    assert.match(kitchenNotice(at('08:59'), 'en', ['papaxot_garden']), /09:00 today/);
+    assert.equal(kitchenNotice(at('09:00'), 'en', ['papaxot_garden']), '');
+  });
+
   it('flags Tuesday Papa\'s Day and selects time-of-day default pairing', () => {
     // 2026-06-16T05:00:00Z = Tuesday 12:00 HCMC
     const tuesdayNoon = new Date('2026-06-16T05:00:00Z');
@@ -212,6 +247,20 @@ describe('vietnameseSearch', () => {
 });
 
 describe('pairings', () => {
+  it('keeps missing photos empty and uses the correct kitchen for combo illustrations', () => {
+    const menu = structuredClone(menuData);
+    const items = flattenMenuItems(menu);
+    const bashi = items.find(i => i.brandId === 'papaxot_garden' &&
+      i.categoryId === 'sizzlin-plates' && i.item.name.vi === 'Cơm bò hầm Bashi');
+    assert.ok(bashi);
+    delete bashi.item.image;
+    const evening = resolvePairings(menu).find(pairing => pairing.id === 'evening-table');
+    assert.ok(evening);
+    assert.equal(evening.image, undefined);
+    assert.equal(evening.items[0].image, undefined);
+    assert.equal(evening.items[0].price, 249000);
+  });
+
   it('resolves all 4 pairings dynamically from menu.json with exact sums and existing images', () => {
     const pairings = resolvePairings(menuData);
     assert.equal(pairings.length, 4);

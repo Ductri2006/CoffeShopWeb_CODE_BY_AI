@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { getCopy } from '../i18n/copy.ts';
 import type { Locale } from '../types/content.ts';
 import type { VenueData } from '../types/data.ts';
@@ -45,6 +46,7 @@ export function Footer({ locale, venue }: FooterProps) {
   const copy = getCopy(locale);
   const socialLinks = collectVerifiedSocials(venue);
 
+  const [expanded, setExpanded] = useState(false);
   const navLinks = [
     { href: '#khong-gian', label: copy.nav.space },
     { href: '#thuc-don', label: copy.nav.menu },
@@ -123,10 +125,14 @@ export function Footer({ locale, venue }: FooterProps) {
 
           {/* Right: Verified official social links */}
           <div className="space-y-3 md:col-span-4">
-            <h3 className="text-sm font-semibold text-[var(--ink-on-deep-muted)]">
+            <button type="button" className="footer-toggle md:hidden" aria-expanded={expanded}
+              aria-controls="social-links" onClick={() => setExpanded(!expanded)}>
+              {copy.visit.socialHeading}<span aria-hidden="true">{expanded ? '−' : '+'}</span>
+            </button>
+            <h3 className="hidden md:block text-sm font-semibold text-[var(--ink-on-deep-muted)]">
               {copy.visit.socialHeading}
             </h3>
-            <ul className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2 md:grid-cols-1">
+            <ul id="social-links" className={`${expanded ? "grid" : "hidden"} md:grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2 md:grid-cols-1`}>
               {socialLinks.map((social) => (
                 <li key={social.href}>
                   <a

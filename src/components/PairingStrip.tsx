@@ -1,3 +1,4 @@
+import { activePairingAt, kitchenNotice } from '../lib/venueStatus.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { IMAGE_MANIFEST } from '../generated/imageManifest.ts';
 import { getCopy } from '../i18n/copy.ts';
@@ -38,25 +39,6 @@ const BRAND_SHORT_LABEL: Record<BrandKey, { vi: string; en: string }> = {
   papaxot_garden: {
     vi: 'Papaxốt Garden',
     en: 'Papaxốt Garden',
-  },
-};
-
-const PAIRING_ALT_TEXT: Record<PairingId, { vi: string; en: string }> = {
-  'morning-garden': {
-    vi: 'Tô bún riêu buổi sáng kèm ly cà phê bên sân vườn Phượng Các',
-    en: 'Morning bowl of bún riêu served beside iced coffee in the Phượng Các garden',
-  },
-  'sizzling-lunch': {
-    vi: 'Phần cơm xèo chảo nóng Papaxốt Garden phục vụ trong khuôn viên 213A',
-    en: 'Sizzling chicken rice skillet served at Papaxốt Garden inside 213A',
-  },
-  'laptop-afternoon': {
-    vi: 'Ly Caffè Latte nóng và bánh sừng trâu cho buổi chiều làm việc',
-    en: 'Warm Caffè Latte and croissant for an afternoon work session',
-  },
-  'evening-table': {
-    vi: 'Bàn đồ uống và món dùng chung cho buổi tối tại sân vườn Phượng Các',
-    en: 'Evening shared drinks and dinner spread in the Phượng Các courtyard',
   },
 };
 
@@ -116,18 +98,11 @@ export function PairingStrip({
 
   const meta = copy.pairings.items[selectedPairing.id];
   const primaryItem = selectedPairing.items[0];
-  const hasPapaxotItem = selectedPairing.items.some(
-    (item) => item.brandId === 'papaxot_garden',
-  );
-  const showLateNightKitchenNote =
-    status && hasPapaxotItem &&
-    (status.papaxot_garden.state === 'closing_soon' ||
-      status.papaxot_garden.state === 'closed');
-
-  const lateNightKitchenNote =
-    locale === 'vi'
-      ? 'Lưu ý khung giờ: bếp Papaxốt phục vụ đến 21:30 hằng ngày; quầy nước Phượng Các mở đến 22:30.'
-      : 'Kitchen hours note: Papaxốt kitchen serves until 21:30 daily; Phượng Các drinks stay open until 22:30.';
+  const notice = kitchenNotice(status, locale, selectedPairing.items.map(item => item.brandId));
+  const activeId = status && activePairingAt(status.hcmMinutes);
+  const morningPreview = status && !activeId && selectedPairing.id === 'morning-garden' &&
+    status.defaultPairingId === selectedPairing.id;
+  const tomorrow = status && status.hcmMinutes >= 12 * 60;
 
   const jumpButtonLabel =
     locale === 'vi' ? 'Xem món này trong thực đơn' : 'View dish in full menu';
@@ -140,7 +115,8 @@ export function PairingStrip({
       ? `Phượng Các & FOOD '54: ${formatHourRange(status.phuong_cac.open, status.phuong_cac.close)} · Papaxốt Garden: ${formatHourRange(status.papaxot_garden.open, status.papaxot_garden.close)} · Gọi chung tại một bàn`
       : `Phượng Các & FOOD '54: ${formatHourRange(status.phuong_cac.open, status.phuong_cac.close)} · Papaxốt Garden: ${formatHourRange(status.papaxot_garden.open, status.papaxot_garden.close)} · Order together at one table`;
 
-  const imageMeta = IMAGE_MANIFEST[selectedPairing.image];
+  const imageMeta = selectedPairing.image ? IMAGE_MANIFEST[selectedPairing.image] : undefined;
+  const imageName = pickLocale(selectedPairing.imageName, locale);
   const isJustAdded = addedPairingId === selectedPairing.id;
 
   const handleAddPairing = () => {
@@ -168,7 +144,11 @@ export function PairingStrip({
             {copy.pairings.eyebrow}
           </p>
           <h2 className="mt-2 font-display text-3xl leading-tight font-semibold tracking-tight text-[var(--ink-primary)] sm:text-4xl">
-            {copy.pairings.heading}
+            {morningPreview
+              ? locale === 'vi'
+                ? tomorrow ? 'Gợi ý cho sáng mai' : 'Gợi ý cho sáng nay'
+                : tomorrow ? 'Tomorrow morning' : 'This morning'
+              : copy.pairings.heading}
           </h2>
           <p className="mt-3 text-base text-[var(--ink-secondary)]">
             {copy.pairings.subheading}
@@ -191,7 +171,7 @@ export function PairingStrip({
           {pairings.map((pairing) => {
             const pillMeta = copy.pairings.items[pairing.id];
             const isSelected = pairing.id === selectedPairing.id;
-            const isActiveNow = pairing.id === status?.defaultPairingId;
+            const isActiveNow = pairing.id === activeId;
 
             return (
               <button
@@ -243,7 +223,7 @@ export function PairingStrip({
                 {meta.title}
               </h3>
 
-              <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink-secondary)] sm:text-base">
+              <p className="pairing-description mt-2.5 text-sm leading-relaxed text-[var(--ink-secondary)] sm:text-base">
                 {meta.summary}
               </p>
 
@@ -282,14 +262,14 @@ export function PairingStrip({
               </div>
 
               {meta.officialComboNote ? (
-                <p className="mt-4 text-xs leading-relaxed text-[var(--ink-secondary)] sm:text-sm">
+                <p className="pairing-description mt-4 text-xs leading-relaxed text-[var(--ink-secondary)] sm:text-sm">
                   {meta.officialComboNote}
                 </p>
               ) : null}
 
-              {showLateNightKitchenNote ? (
+              {notice ? (
                 <p className="mt-3 text-xs leading-relaxed font-medium text-[var(--accent-skillet-ink)] sm:text-sm">
-                  {lateNightKitchenNote}
+                  {notice}
                 </p>
               ) : null}
             </div>
@@ -336,21 +316,26 @@ export function PairingStrip({
             ) : null}
           </div>
 
-          <div className="pairing-photo">
-            <div className="photo-frame aspect-[4/3] w-full md:aspect-auto lg:min-h-[380px]">
-              <ResponsiveImage
-                src={selectedPairing.image}
-                width={imageMeta?.width ?? 1400}
-                height={imageMeta?.height ?? 1050}
-                sizes="(min-width: 1280px) 540px, (min-width: 1024px) 48vw, calc(100vw - 3rem)"
-                alt={PAIRING_ALT_TEXT[selectedPairing.id][locale]}
-                loading="lazy"
-                decoding="async"
-                pictureClassName="block h-full w-full"
-                className="photo-frame__img"
-              />
-            </div>
-          </div>
+          {selectedPairing.image && (
+            <figure className="pairing-photo">
+              <div className="photo-frame aspect-[4/3] w-full md:aspect-auto lg:min-h-[380px]">
+                <ResponsiveImage
+                  src={selectedPairing.image}
+                  width={imageMeta?.width ?? 1400}
+                  height={imageMeta?.height ?? 1050}
+                  sizes="(min-width: 1280px) 540px, (min-width: 1024px) 48vw, calc(100vw - 3rem)"
+                  alt={selectedPairing.officialComboRef ? '' : imageName}
+                  loading="lazy"
+                  decoding="async"
+                  pictureClassName="block h-full w-full"
+                  className="photo-frame__img"
+                />
+              </div>
+              {selectedPairing.officialComboRef && (
+                <figcaption>{imageName} · {selectedPairing.officialComboRef}</figcaption>
+              )}
+            </figure>
+          )}
         </div>
       </div>
     </section>

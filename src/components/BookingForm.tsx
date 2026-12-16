@@ -420,190 +420,196 @@ export function BookingForm({
       </p>
 
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <fieldset className="booking-group">
+          <legend>{locale === 'vi' ? 'Thông tin liên hệ' : 'Contact details'}</legend>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor={nameId}
+                className="block text-xs font-semibold text-[var(--ink-on-deep)]"
+              >
+                {copy.bookingForm.fields.customerName.label}
+              </label>
+              <input
+                id={nameId}
+                name="customerName"
+                {...errorProps('customerName')}
+                type="text"
+                required
+                maxLength={120}
+                autoComplete="name"
+                value={customerName}
+                onChange={(e) => handleFieldChange(setCustomerName, e.target.value)}
+                placeholder={copy.bookingForm.fields.customerName.placeholder}
+                className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/70"
+              />
+              {validationError?.field === 'customerName' && (
+                <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor={phoneId}
+                className="block text-xs font-semibold text-[var(--ink-on-deep)]"
+              >
+                {copy.bookingForm.fields.customerPhone.label}
+              </label>
+              <input
+                id={phoneId}
+                name="customerPhone"
+                {...errorProps('customerPhone')}
+                type="tel"
+                inputMode="tel"
+                required
+                autoComplete="tel"
+                value={customerPhone}
+                onChange={(e) =>
+                  handleFieldChange(setCustomerPhone, e.target.value)
+                }
+                placeholder={copy.bookingForm.fields.customerPhone.placeholder}
+                className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm tabular text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/70"
+              />
+              {validationError?.field === 'customerPhone' && (
+                <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
+              )}
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="booking-group">
+          <legend>{locale === 'vi' ? 'Chỗ ngồi và thời gian' : 'Seating and time'}</legend>
           <div>
             <label
-              htmlFor={nameId}
+              htmlFor={zoneId}
               className="block text-xs font-semibold text-[var(--ink-on-deep)]"
             >
-              {copy.bookingForm.fields.customerName.label}
+              {copy.bookingForm.fields.zoneOrBrand.label}
             </label>
-            <input
-              id={nameId}
-              name="customerName"
-              {...errorProps('customerName')}
-              type="text"
-              required
-              maxLength={120}
-              autoComplete="name"
-              value={customerName}
-              onChange={(e) => handleFieldChange(setCustomerName, e.target.value)}
-              placeholder={copy.bookingForm.fields.customerName.placeholder}
-              className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/70"
-            />
-            {validationError?.field === 'customerName' && (
-              <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
-            )}
+            <select
+              id={zoneId}
+              name="zoneOrBrand"
+              value={zoneOrBrand}
+              onChange={(e) => {
+                handleFieldChange(
+                  setZoneOrBrand,
+                  e.target.value as BookingZone,
+                );
+              }}
+              className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm font-medium text-[var(--ink-primary)]"
+            >
+              {BOOKING_ZONE_ORDER.map((zoneKey) => (
+                <option key={zoneKey} value={zoneKey}>
+                  {copy.bookingForm.zones[zoneKey].label}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-[var(--ink-on-deep-muted)]">
+              {copy.bookingForm.zones[zoneOrBrand].detail}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label
+                htmlFor={dateId}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-on-deep)]"
+              >
+                <CalendarIcon size={14} className="text-[var(--accent-luminous)]" />
+                <span>{copy.bookingForm.fields.bookingDate.label}</span>
+              </label>
+              <input
+                id={dateId}
+                name="bookingDate"
+                {...errorProps('bookingDate')}
+                type="date"
+                required
+                min={minDateHcm || undefined}
+                value={bookingDate}
+                onChange={(e) => handleFieldChange(setBookingDate, e.target.value)}
+                className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm tabular text-[var(--ink-primary)]"
+              />
+              {validationError?.field === 'bookingDate' && (
+                <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor={timeId}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-on-deep)]"
+              >
+                <ClockIcon size={14} className="text-[var(--accent-luminous)]" />
+                <span>{copy.bookingForm.fields.bookingTime.label}</span>
+              </label>
+              <input
+                id={timeId}
+                name="bookingTime"
+                {...errorProps('bookingTime')}
+                type="time"
+                required
+                value={bookingTime}
+                onChange={(e) => handleFieldChange(setBookingTime, e.target.value)}
+                className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm tabular text-[var(--ink-primary)]"
+              />
+              {validationError?.field === 'bookingTime' && (
+                <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor={guestsId}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-on-deep)]"
+              >
+                <UsersIcon size={14} className="text-[var(--accent-luminous)]" />
+                <span>{copy.bookingForm.fields.guestCount.label}</span>
+              </label>
+              <input
+                id={guestsId}
+                name="guestCount"
+                {...errorProps('guestCount')}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={50}
+                step={1}
+                required
+                value={guestCountInput}
+                onChange={(e) =>
+                  handleFieldChange(setGuestCountInput, e.target.value)
+                }
+                className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm tabular text-[var(--ink-primary)]"
+              />
+              {validationError?.field === 'guestCount' && (
+                <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
+              )}
+            </div>
           </div>
 
           <div>
             <label
-              htmlFor={phoneId}
+              htmlFor={noteId}
               className="block text-xs font-semibold text-[var(--ink-on-deep)]"
             >
-              {copy.bookingForm.fields.customerPhone.label}
+              {copy.bookingForm.fields.note.label}
             </label>
-            <input
-              id={phoneId}
-              name="customerPhone"
-              {...errorProps('customerPhone')}
-              type="tel"
-              inputMode="tel"
-              required
-              autoComplete="tel"
-              value={customerPhone}
-              onChange={(e) =>
-                handleFieldChange(setCustomerPhone, e.target.value)
-              }
-              placeholder={copy.bookingForm.fields.customerPhone.placeholder}
-              className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm tabular text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/70"
+            <textarea
+              id={noteId}
+              name="note"
+              {...errorProps('note')}
+              rows={2}
+              maxLength={500}
+              value={note}
+              onChange={(e) => handleFieldChange(setNote, e.target.value)}
+              placeholder={copy.bookingForm.fields.note.placeholder}
+              className="mt-1.5 w-full rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/70"
             />
-            {validationError?.field === 'customerPhone' && (
+            {validationError?.field === 'note' && (
               <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
             )}
           </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor={zoneId}
-            className="block text-xs font-semibold text-[var(--ink-on-deep)]"
-          >
-            {copy.bookingForm.fields.zoneOrBrand.label}
-          </label>
-          <select
-            id={zoneId}
-            name="zoneOrBrand"
-            value={zoneOrBrand}
-            onChange={(e) => {
-              handleFieldChange(
-                setZoneOrBrand,
-                e.target.value as BookingZone,
-              );
-            }}
-            className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm font-medium text-[var(--ink-primary)]"
-          >
-            {BOOKING_ZONE_ORDER.map((zoneKey) => (
-              <option key={zoneKey} value={zoneKey}>
-                {copy.bookingForm.zones[zoneKey].label}
-              </option>
-            ))}
-          </select>
-          <p className="mt-1 text-xs text-[var(--ink-on-deep-muted)]">
-            {copy.bookingForm.zones[zoneOrBrand].detail}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <label
-              htmlFor={dateId}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-on-deep)]"
-            >
-              <CalendarIcon size={14} className="text-[var(--accent-luminous)]" />
-              <span>{copy.bookingForm.fields.bookingDate.label}</span>
-            </label>
-            <input
-              id={dateId}
-              name="bookingDate"
-              {...errorProps('bookingDate')}
-              type="date"
-              required
-              min={minDateHcm || undefined}
-              value={bookingDate}
-              onChange={(e) => handleFieldChange(setBookingDate, e.target.value)}
-              className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm tabular text-[var(--ink-primary)]"
-            />
-            {validationError?.field === 'bookingDate' && (
-              <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor={timeId}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-on-deep)]"
-            >
-              <ClockIcon size={14} className="text-[var(--accent-luminous)]" />
-              <span>{copy.bookingForm.fields.bookingTime.label}</span>
-            </label>
-            <input
-              id={timeId}
-              name="bookingTime"
-              {...errorProps('bookingTime')}
-              type="time"
-              required
-              value={bookingTime}
-              onChange={(e) => handleFieldChange(setBookingTime, e.target.value)}
-              className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm tabular text-[var(--ink-primary)]"
-            />
-            {validationError?.field === 'bookingTime' && (
-              <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor={guestsId}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-on-deep)]"
-            >
-              <UsersIcon size={14} className="text-[var(--accent-luminous)]" />
-              <span>{copy.bookingForm.fields.guestCount.label}</span>
-            </label>
-            <input
-              id={guestsId}
-              name="guestCount"
-              {...errorProps('guestCount')}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={50}
-              step={1}
-              required
-              value={guestCountInput}
-              onChange={(e) =>
-                handleFieldChange(setGuestCountInput, e.target.value)
-              }
-              className="mt-1.5 w-full min-h-[44px] rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm tabular text-[var(--ink-primary)]"
-            />
-            {validationError?.field === 'guestCount' && (
-              <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
-            )}
-          </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor={noteId}
-            className="block text-xs font-semibold text-[var(--ink-on-deep)]"
-          >
-            {copy.bookingForm.fields.note.label}
-          </label>
-          <textarea
-            id={noteId}
-            name="note"
-            {...errorProps('note')}
-            rows={2}
-            maxLength={500}
-            value={note}
-            onChange={(e) => handleFieldChange(setNote, e.target.value)}
-            placeholder={copy.bookingForm.fields.note.placeholder}
-            className="mt-1.5 w-full rounded-[3px] border border-[var(--border-deep-control)] bg-[var(--bg-ground)] px-3 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-secondary)]/70"
-          />
-          {validationError?.field === 'note' && (
-            <p role="alert" id={errorId} className="mt-2 text-sm text-[#ffcebe]">{validationError.message}</p>
-          )}
-        </div>
+        </fieldset>
 
         {submitError && (
           <div

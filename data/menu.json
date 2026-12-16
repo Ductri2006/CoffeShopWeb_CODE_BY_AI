@@ -26,7 +26,7 @@
             { "name": { "vi": "Đen đá", "en": "Iced Black Coffee" }, "price": 47000, "image": "/images/drinks/pc-salted-cream-coffee.jpg" },
             { "name": { "vi": "Sữa đá", "en": "Iced Milk Coffee (Cà phê sữa đá)" }, "price": 52000, "image": "/images/drinks/pc-iced-coffee-duo.jpg" },
             { "name": { "vi": "Bạc xỉu đá", "en": "Iced White Milk Coffee (Bạc xỉu)" }, "price": 59000, "image": "/images/drinks/pc-garden-bac-xiu.jpg" },
-            { "name": { "vi": "Cà phê kem muối", "en": "Salted Cream Coffee" }, "price": 65000, "tag": "signature", "image": "/images/drinks/pc-salted-cream-coffee.jpg" },
+            { "name": { "vi": "Cà phê kem muối", "en": "Salted Cream Coffee" }, "price": 65000, "tag": "signature" },
             { "name": { "vi": "Bạc xỉu sương sáo", "en": "Bạc Xỉu with Herbal Jelly" }, "price": 68000 },
             { "name": { "vi": "Cà phê dừa (xu xoa / sương sáo)", "en": "Coconut Coffee with Seaweed Jelly" }, "price": 69000 }
           ]

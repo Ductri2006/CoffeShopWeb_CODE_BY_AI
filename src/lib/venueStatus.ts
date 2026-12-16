@@ -1,4 +1,5 @@
-import type { Locale, PairingId } from '../types/content.ts';
+import { pairingWindows } from './pairings.ts';
+import type { BrandKey, Locale, PairingId } from '../types/content.ts';
 import type {
   BrandHours,
   BrandLiveStatus,
@@ -100,21 +101,37 @@ export function evaluateBrandStatus(
   };
 }
 
-/**
- * Chooses the default shared-table pairing matching the local HCMC hour.
- */
+// Between service windows, preview the next pairing without tagging it as live.
+const windows = pairingWindows.map(({ id, start, end }) => ({
+  id, start: parseClockMinutes(start), end: parseClockMinutes(end),
+}));
+
+export function activePairingAt(minutes: number): PairingId | undefined {
+  return windows.find(({ start, end }) => minutes >= start && minutes < end)?.id;
+}
+
 export function defaultPairingForClock(date: Date = new Date()): PairingId {
-  const { hour } = getHcmClockParts(date);
-  if (hour >= 5 && hour < 11) {
-    return 'morning-garden';
-  }
-  if (hour >= 11 && hour < 14) {
-    return 'sizzling-lunch';
-  }
-  if (hour >= 14 && hour < 17) {
-    return 'laptop-afternoon';
-  }
-  return 'evening-table';
+  const { totalMinutes } = getHcmClockParts(date);
+  return windows.find(({ end }) => totalMinutes < end)?.id ?? windows[0].id;
+}
+
+export function kitchenNotice(
+  status: ComplexLiveStatus | null,
+  locale: Locale,
+  brands: readonly BrandKey[],
+) {
+  if (!status) return '';
+  const vi = locale === 'vi';
+  return [...new Set(brands)].map(id => {
+    const { state, open, close, minutesUntilChange } = status[id];
+    const name = id === 'phuong_cac' ? 'Phượng Các' : 'Papaxốt Garden';
+    if (state === 'open') return '';
+    if (state === 'closing_soon') return vi ? `${name} đóng cửa lúc ${close}.` : `${name} closes at ${close}.`;
+    const tomorrow = status.hcmMinutes + minutesUntilChange >= MINUTES_PER_DAY;
+    return vi
+      ? `${name} đang đóng cửa, mở lại lúc ${open} ${tomorrow ? 'ngày mai' : 'hôm nay'}.`
+      : `${name} is closed and reopens at ${open} ${tomorrow ? 'tomorrow' : 'today'}.`;
+  }).filter(Boolean).join(' ');
 }
 
 /**

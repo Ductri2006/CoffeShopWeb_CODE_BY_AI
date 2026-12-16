@@ -122,7 +122,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     menu: {
       eyebrow: 'Thực đơn niêm yết',
       heading: 'Thực đơn',
-      searchPlaceholder: 'Tìm món từ hai bếp',
+      searchPlaceholder: 'Tìm món',
       searchLabel: 'Tìm món trong thực đơn',
       clearSearch: 'Xóa từ khóa',
       allCategories: 'Tất cả nhóm món',
@@ -275,7 +275,7 @@ export const COPY: Record<Locale, CopyBundle> = {
       fulfillmentOptions: {
         dine_in: {
           label: 'Tại bàn',
-          hint: 'Phục vụ ngay tại bàn trong khuôn viên 213A',
+          hint: 'Dùng tại bàn trong khuôn viên 213A',
         },
         takeaway: {
           label: 'Mang về',
@@ -613,7 +613,7 @@ export const COPY: Record<Locale, CopyBundle> = {
     menu: {
       eyebrow: 'Verified menu ledger',
       heading: 'Menu',
-      searchPlaceholder: 'Search both kitchens',
+      searchPlaceholder: 'Search',
       searchLabel: 'Search menu items',
       clearSearch: 'Clear search',
       allCategories: 'All categories',

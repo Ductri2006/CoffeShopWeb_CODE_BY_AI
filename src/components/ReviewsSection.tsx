@@ -101,7 +101,7 @@ export function ReviewsSection({ locale, venue }: ReviewsSectionProps) {
                       {card.rating.source}
                     </dt>
                     <dd className="mt-1 tabular text-base font-semibold text-[var(--ink-primary)]">
-                      {formatRatingScore(card.rating.score)}/5 · {card.rating.count}{' '}
+                      {card.rating.count}{' '}
                       {copy.reviews.reviewsUnit}
                     </dd>
                   </div>

@@ -13,8 +13,10 @@ interface PairingItemSpec {
 
 interface PairingSpec {
   id: PairingId;
-  timeWindow: string;
-  image: string;
+  start: string;
+  end: string;
+  // Illustrate one named component without assigning its photo to a combo SKU.
+  picturedComponent?: PairingItemSpec;
   officialComboRef?: string;
   items: readonly PairingItemSpec[];
 }
@@ -22,8 +24,8 @@ interface PairingSpec {
 const PAIRING_SPECS: readonly PairingSpec[] = [
   {
     id: 'morning-garden',
-    timeWindow: '07:00 – 10:30',
-    image: '/images/food54/pc-bun-rieu-coffee.jpg',
+    start: '07:00',
+    end: '10:30',
     items: [
       {
         brandId: 'phuong_cac',
@@ -39,8 +41,11 @@ const PAIRING_SPECS: readonly PairingSpec[] = [
   },
   {
     id: 'sizzling-lunch',
-    timeWindow: '11:00 – 13:30',
-    image: '/images/food54/pc-skillet-rice.jpg',
+    start: '11:00',
+    end: '13:30',
+    picturedComponent: {
+      brandId: 'papaxot_garden', categoryId: 'sizzlin-plates', viName: 'Cơm xèo gà nướng',
+    },
     officialComboRef: 'Combo N1',
     items: [
       {
@@ -58,8 +63,8 @@ const PAIRING_SPECS: readonly PairingSpec[] = [
   },
   {
     id: 'laptop-afternoon',
-    timeWindow: '14:00 – 17:00',
-    image: '/images/drinks/pc-latte-croissant.jpg',
+    start: '14:00',
+    end: '17:00',
     items: [
       {
         brandId: 'phuong_cac',
@@ -75,8 +80,11 @@ const PAIRING_SPECS: readonly PairingSpec[] = [
   },
   {
     id: 'evening-table',
-    timeWindow: '17:30 – 21:30',
-    image: '/images/drinks-spread-1.jpg',
+    start: '17:30',
+    end: '21:30',
+    picturedComponent: {
+      brandId: 'papaxot_garden', categoryId: 'sizzlin-plates', viName: 'Cơm bò hầm Bashi',
+    },
     officialComboRef: 'Combo C9',
     items: [
       {
@@ -93,6 +101,10 @@ const PAIRING_SPECS: readonly PairingSpec[] = [
     ],
   },
 ];
+
+export const pairingWindows = PAIRING_SPECS.map(({ id, start, end }) => ({
+  id, start, end,
+}));
 
 function lookupMenuLineItem(
   menuData: MenuData,
@@ -137,12 +149,16 @@ export function resolvePairings(menuData: MenuData): ResolvedPairing[] {
     const items = spec.items.map((itemSpec) =>
       lookupMenuLineItem(menuData, itemSpec),
     );
+    const pictured = spec.picturedComponent
+      ? lookupMenuLineItem(menuData, spec.picturedComponent)
+      : items[0];
     const totalPrice = items.reduce((sum, line) => sum + line.price, 0);
 
     return {
       id: spec.id,
-      timeWindow: spec.timeWindow,
-      image: spec.image,
+      timeWindow: `${spec.start} – ${spec.end}`,
+      image: pictured.image,
+      imageName: pictured.name,
       items,
       totalPrice,
       officialComboRef: spec.officialComboRef,

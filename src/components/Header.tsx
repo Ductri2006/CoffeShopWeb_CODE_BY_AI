@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import venueJson from '@data/venue.json';
 import { getCopy } from '../i18n/copy.ts';
-import { pickLocale } from '../lib/formatters.ts';
+import { formatVnd, pickLocale } from '../lib/formatters.ts';
 import type { Locale } from '../types/content.ts';
 import type { VenueData } from '../types/data.ts';
 import {
@@ -20,6 +20,7 @@ export interface HeaderProps {
   locale: Locale;
   onLocaleChange: (next: Locale) => void;
   cartCount: number;
+  subtotal: number;
   onOpenCart: () => void;
 }
 
@@ -27,6 +28,7 @@ export function Header({
   locale,
   onLocaleChange,
   cartCount,
+  subtotal,
   onOpenCart,
 }: HeaderProps) {
   const copy = getCopy(locale);
@@ -72,6 +74,9 @@ export function Header({
 
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeMenu = () => setMobileMenuOpen(false);
+    desktop.addEventListener('change', closeMenu);
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -93,6 +98,7 @@ export function Header({
     window.addEventListener('keydown', handleKeyDown);
     document.addEventListener('pointerdown', handlePointerDown);
     return () => {
+      desktop.removeEventListener('change', closeMenu);
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('pointerdown', handlePointerDown);
     };
@@ -114,6 +120,7 @@ export function Header({
       <div className="garden-bar flex h-full items-center justify-between gap-2">
         <a
           href="#top"
+          onClick={() => setMobileMenuOpen(false)}
           aria-label={pickLocale(venueData.complex.name, locale)}
           className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center rounded-[3px]"
         >
@@ -196,7 +203,7 @@ export function Header({
 
           <button
             type="button"
-            onClick={onOpenCart}
+            onClick={() => { setMobileMenuOpen(false); onOpenCart(); }}
             aria-label={`${copy.nav.cart} (${cartCount})`}
             className="btn-tactile btn-tactile-compact btn-secondary-light inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[3px] px-2.5 text-xs font-semibold md:px-3"
           >
@@ -212,10 +219,14 @@ export function Header({
             >
               {cartCount}
             </span>
+            {cartCount > 0 && (
+              <span className="hidden xl:inline tabular text-sm">{formatVnd(subtotal)}</span>
+            )}
           </button>
 
           <a
             href="#dat-ban"
+            onClick={() => setMobileMenuOpen(false)}
             data-primary-cta="true"
             className="garden-book min-h-11 items-center whitespace-nowrap text-sm"
           >

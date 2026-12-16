@@ -1,3 +1,5 @@
+import { kitchenNotice } from '../lib/venueStatus.ts';
+import type { ComplexLiveStatus } from '../types/data.ts';
 import {
   useCallback,
   useEffect,
@@ -40,6 +42,7 @@ import {
 import { ResponsiveImage } from './ResponsiveImage.tsx';
 
 export interface CartDrawerProps {
+  status: ComplexLiveStatus | null;
   locale: Locale;
   isOpen: boolean;
   onClose: () => void;
@@ -117,6 +120,7 @@ function getTicketCode(
 }
 
 export function CartDrawer({
+  status,
   locale,
   isOpen,
   onClose,
@@ -130,6 +134,7 @@ export function CartDrawer({
   onOrderSubmitted,
 }: CartDrawerProps) {
   const copy = getCopy(locale);
+  const notice = kitchenNotice(status, locale, cartLines.map(line => line.brandId));
   const titleId = useId();
   const nameInputId = useId();
   const phoneInputId = useId();
@@ -1027,6 +1032,7 @@ export function CartDrawer({
                     );
                   })}
                 </div>
+                {notice && <p role="status" className="kitchen-notice">{notice}</p>}
                 <p className="text-xs text-[var(--ink-secondary)]">
                   {copy.cart.fulfillmentOptions[fulfillmentMode].hint}
                 </p>

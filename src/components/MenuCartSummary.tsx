@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { getCopy } from '../i18n/copy.ts';
 import { getCartSummary } from '../lib/cartStore.ts';
 import { formatVnd } from '../lib/formatters.ts';
@@ -6,36 +5,19 @@ import type { CartLine, FulfillmentMode } from '../types/commerce.ts';
 import type { Locale } from '../types/content.ts';
 import { ShoppingBagIcon } from './Icons.tsx';
 
-export interface CartFloatingBarProps {
+export interface MenuCartSummaryProps {
   locale: Locale;
   cartLines: readonly CartLine[];
   fulfillmentMode: FulfillmentMode;
   onOpenCart: () => void;
 }
 
-export function CartFloatingBar({
+export function MenuCartSummary({
   locale,
   cartLines,
   fulfillmentMode,
   onOpenCart,
-}: CartFloatingBarProps) {
-  // The header cart remains available while the opening hours are in view.
-  const [atHero, setAtHero] = useState(true);
-  useEffect(() => {
-    const hero = document.getElementById('top');
-    if (!hero || typeof IntersectionObserver === 'undefined') {
-      setAtHero(false);
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => setAtHero(entry.isIntersecting));
-    observer.observe(hero);
-    return () => observer.disconnect();
-  }, []);
-
-  if (atHero || cartLines.length === 0) {
-    return null;
-  }
-
+}: MenuCartSummaryProps) {
   const summary = getCartSummary(cartLines);
   if (summary.totalCount <= 0) {
     return null;
@@ -52,7 +34,7 @@ export function CartFloatingBar({
     <aside
       data-surface="deep"
       aria-label={regionLabel}
-      className="order-dock fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-deep-hairline)] bg-[var(--surface-deep)] text-[var(--ink-on-deep)] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 px-4"
+      className="menu-cart-summary border-t border-[var(--border-deep-hairline)] bg-[var(--surface-deep)] text-[var(--ink-on-deep)] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 px-4"
     >
       <div className="mx-auto max-w-6xl flex items-center justify-between gap-3">
         <div className="min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">

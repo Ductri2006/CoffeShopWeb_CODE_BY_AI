@@ -158,7 +158,8 @@ export interface PairingLineItem {
 export interface ResolvedPairing {
   id: PairingId;
   timeWindow: string;
-  image: string;
+  image?: string;
+  imageName: LocalizedText;
   items: PairingLineItem[];
   totalPrice: number;
   officialComboRef?: string;

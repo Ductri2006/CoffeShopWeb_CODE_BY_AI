@@ -10,7 +10,7 @@ import {
 import menuJson from '@data/menu.json';
 import venueJson from '@data/venue.json';
 import { CartDrawer } from './components/CartDrawer.tsx';
-import { CartFloatingBar } from './components/CartFloatingBar.tsx';
+import { flattenMenuItems } from './lib/vietnameseSearch.ts';
 import { FeaturedDishesSection } from './components/FeaturedDishesSection.tsx';
 import { Footer } from './components/Footer.tsx';
 import { Header } from './components/Header.tsx';
@@ -45,6 +45,7 @@ const AdminDashboard = lazy(() => import('./components/AdminDashboard.tsx'));
 
 const venueData: VenueData = venueJson;
 const menuData: MenuData = menuJson;
+const menuById = new Map(flattenMenuItems(menuData).map(entry => [entry.id, entry]));
 
 const LOCALE_STORAGE_KEY = 'pc-locale';
 const CLOCK_REFRESH_MS = 60_000;
@@ -150,7 +151,13 @@ export function App() {
 
     const loadedCart = loadCartFromStorage();
     if (loadedCart.length > 0) {
-      setCartLines(loadedCart);
+      // Refresh cached photos only when the item still matches its original menu entry.
+      setCartLines(loadedCart.map(line => {
+        const entry = menuById.get(line.itemId);
+        const matches = entry && entry.brandId === line.brandId &&
+          entry.categoryId === line.categoryId && entry.item.name.vi === line.name.vi;
+        return { ...line, image: matches ? entry.item.image : undefined };
+      }));
     }
     hasHydratedCartRef.current = true;
   }, []);
@@ -225,14 +232,13 @@ export function App() {
       <div
         id="app-shell"
         inert={isLightboxOpen || isCartOpen || undefined}
-        className={`min-h-screen bg-[var(--bg-ground)] text-[var(--ink-primary)] ${
-          cartLines.length > 0 ? 'pb-24 sm:pb-20' : ''
-        }`}
+        className="min-h-screen bg-[var(--bg-ground)] text-[var(--ink-primary)]"
       >
         <Header
           locale={locale}
           onLocaleChange={handleLocaleChange}
           cartCount={cartSummary.totalCount}
+          subtotal={cartSummary.subtotalVnd}
           onOpenCart={() => setIsCartOpen(true)}
         />
 
@@ -262,6 +268,8 @@ export function App() {
             locale={locale}
             status={status}
             menu={menuData}
+            fulfillmentMode={fulfillmentMode}
+            onOpenCart={() => setIsCartOpen(true)}
             jumpTarget={jumpTarget}
             onClearJumpTarget={clearJumpTarget}
             onLightboxOpenChange={setIsLightboxOpen}
@@ -275,16 +283,10 @@ export function App() {
         </main>
 
         <Footer locale={locale} venue={venueData} />
-
-        <CartFloatingBar
-          locale={locale}
-          cartLines={cartLines}
-          fulfillmentMode={fulfillmentMode}
-          onOpenCart={() => setIsCartOpen(true)}
-        />
       </div>
 
       <CartDrawer
+        status={status}
         locale={locale}
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}

@@ -13,7 +13,7 @@ const FEATURED_DISH_SPECS: readonly FeaturedDishSpec[] = [
   {
     brandId: 'phuong_cac',
     categoryId: 'ca-phe-viet',
-    viName: 'Cà phê kem muối',
+    viName: 'Đen đá',
   },
   {
     brandId: 'phuong_cac',

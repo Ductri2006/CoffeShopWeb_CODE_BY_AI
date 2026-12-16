@@ -14,7 +14,8 @@ import {
 } from '../lib/formatters.ts';
 import { MAX_CART_ITEM_QTY } from '../lib/cartStore.ts';
 import { flattenMenuItems, searchMenuItems } from '../lib/vietnameseSearch.ts';
-import type { CartLine } from '../types/commerce.ts';
+import { MenuCartSummary } from './MenuCartSummary.tsx';
+import type { CartLine, FulfillmentMode } from '../types/commerce.ts';
 import type {
   BrandKey,
   Locale,
@@ -121,6 +122,8 @@ export interface MenuSectionProps {
   locale: Locale;
   status: ComplexLiveStatus | null;
   menu: MenuData;
+  fulfillmentMode: FulfillmentMode;
+  onOpenCart: () => void;
   jumpTarget: MenuJumpTarget | null;
   onClearJumpTarget: () => void;
   onLightboxOpenChange?: (isOpen: boolean) => void;
@@ -133,6 +136,8 @@ export function MenuSection({
   locale,
   status,
   menu,
+  fulfillmentMode,
+  onOpenCart,
   jumpTarget,
   onClearJumpTarget,
   onLightboxOpenChange,
@@ -208,26 +213,26 @@ export function MenuSection({
     [posters, locale],
   );
 
-  const tabs = useMemo(
-    () =>
-      [
-        {
-          id: 'phuong_cac' as const,
-          label: `Phượng Các 1989 (${pcCount})`,
-        },
-        {
-          id: 'papaxot_garden' as const,
-          label: `Papaxốt Garden (${pxCount})`,
-        },
-        {
-          id: 'posters' as const,
-          label: `${copy.menu.tabs.posters} (${posters.length})`,
-        },
-      ] as const,
-    [pcCount, pxCount, posters.length, copy.menu.tabs.posters],
-  );
+  const hasTextQuery = query.trim().length > 0;
+  const isFiltering =
+    activeTab !== 'posters' && (hasTextQuery || quickFilter !== 'all');
+  const activeBrandKey: BrandKey =
+    activeTab === 'papaxot_garden' ? 'papaxot_garden' : 'phuong_cac';
+  const showCrossBrandScope = isFiltering && searchBothBrands;
 
-  const activeTabIndex = tabs.findIndex((tab) => tab.id === activeTab);
+  const tabs = [
+    { id: 'phuong_cac', label: `Phượng Các 1989 (${pcCount})` },
+    { id: 'papaxot_garden', label: `Papaxốt Garden (${pxCount})` },
+    isFiltering
+      ? { id: 'both', label: locale === 'vi' ? 'Cả hai bếp' : 'Both kitchens' } as const
+      : { id: 'posters', label: `${copy.menu.tabs.posters} (${posters.length})` } as const,
+  ] as const;
+  const selectedTab = showCrossBrandScope ? 'both' : activeTab;
+  const selectTab = (id: MenuTabId | 'both') => {
+    setSearchBothBrands(id === 'both');
+    if (id !== 'both') setActiveTab(id);
+  };
+  const activeTabIndex = tabs.findIndex(tab => tab.id === selectedTab);
   const segLeft = `${(Math.max(0, activeTabIndex) / tabs.length) * 100}%`;
   const segRight = `${((tabs.length - 1 - Math.max(0, activeTabIndex)) / tabs.length) * 100}%`;
 
@@ -240,13 +245,6 @@ export function MenuSection({
     }
     return map;
   }, [cartLines]);
-
-  const hasTextQuery = query.trim().length > 0;
-  const isFiltering =
-    activeTab !== 'posters' && (hasTextQuery || quickFilter !== 'all');
-  const activeBrandKey: BrandKey =
-    activeTab === 'papaxot_garden' ? 'papaxot_garden' : 'phuong_cac';
-  const showCrossBrandScope = hasTextQuery || searchBothBrands;
 
   const allMatchingItems = useMemo(() => {
     if (!isFiltering) return [];
@@ -509,7 +507,7 @@ export function MenuSection({
     if (nextIndex !== null) {
       event.preventDefault();
       setInstantTabSwap(true);
-      setActiveTab(tabs[nextIndex].id);
+      selectTab(tabs[nextIndex].id);
       tabButtonRefs.current[nextIndex]?.focus();
     }
   };
@@ -689,6 +687,7 @@ export function MenuSection({
                 </span>
               ) : null}
             </div>
+            <span className="dish-mobile-price tabular">{formatVnd(item.price)}</span>
             {categorySubtitle && (
               <div className="mt-1 text-xs text-[var(--ink-secondary)]">
                 {KITCHEN_BADGE_LABEL[brandId]} · {categorySubtitle}
@@ -781,7 +780,7 @@ export function MenuSection({
             className="relative grid grid-cols-3"
           >
             {tabs.map((tab, index) => {
-              const isSelected = tab.id === activeTab;
+              const isSelected = tab.id === selectedTab;
               return (
                 <button
                   key={tab.id}
@@ -794,8 +793,7 @@ export function MenuSection({
                   tabIndex={isSelected ? 0 : -1}
                   onClick={() => {
                     setInstantTabSwap(false);
-                    setActiveTab(tab.id);
-                    setSearchBothBrands(false);
+                    selectTab(tab.id);
                   }}
                   onKeyDown={(e) => handleTabKeyDown(e, index)}
                   className="btn-tactile min-h-[44px] w-full px-2 py-2 text-center text-xs sm:text-sm font-semibold text-[var(--ink-primary)] rounded-[2px] leading-tight"
@@ -845,6 +843,7 @@ export function MenuSection({
               onChange={(e) => {
                 const next = e.target.value;
                 setQuery(next);
+                if (!hasTextQuery && next.trim() && !isFiltering) setSearchBothBrands(true);
                 if (activeTab === 'posters' && next.trim().length > 0) {
                   setInstantTabSwap(false);
                   setActiveTab('phuong_cac');
@@ -876,6 +875,7 @@ export function MenuSection({
                       type="button"
                       onClick={() => {
                         setQuery(term);
+                        if (!isFiltering) setSearchBothBrands(true);
                         if (activeTab === 'posters') {
                           setInstantTabSwap(false);
                           setActiveTab('phuong_cac');
@@ -903,6 +903,7 @@ export function MenuSection({
                       aria-pressed={quickFilter === chip.id}
                       onClick={() => {
                         setQuickFilter(chip.id);
+                        if (!isFiltering) setSearchBothBrands(false);
                         if (chip.id === 'all' && !hasTextQuery) {
                           setSearchBothBrands(false);
                         }
@@ -1029,23 +1030,6 @@ export function MenuSection({
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
-                {!hasTextQuery && quickFilter !== 'all' ? (
-                  <button
-                    type="button"
-                    aria-pressed={searchBothBrands}
-                    onClick={() => setSearchBothBrands((prev) => !prev)}
-                    className="btn-tactile btn-chip min-h-[44px] max-w-full text-xs sm:text-sm tabular"
-                  >
-                    {searchBothBrands
-                      ? locale === 'vi'
-                        ? `Chỉ xem ${currentBrandLabel}`
-                        : `${currentBrandLabel} only`
-                      : locale === 'vi'
-                        ? `Xem cả 2 bếp (${allMatchingItems.length} / ${totalMenuCount})`
-                        : `Show both kitchens (${allMatchingItems.length} / ${totalMenuCount})`}
-                  </button>
-                ) : null}
-
                 <button
                   type="button"
                   onClick={handleResetFilters}
@@ -1251,7 +1235,9 @@ export function MenuSection({
                   const cat = currentCategories[(currentCategories.indexOf(visibleCategory) + delta + n) % n];
                   return (
                     <button key={delta} type="button" onClick={() => handleJumpToCategory(activeBrandKey, cat.id)}>
-                      {delta < 0 ? '← ' : ''}{pickLocale(cat.name, locale)}{delta > 0 ? ' →' : ''}
+                      {delta < 0 && <ChevronLeftIcon size={16} />}
+                      <span>{pickLocale(cat.name, locale)}</span>
+                      {delta > 0 && <ChevronRightIcon size={16} />}
                     </button>
                   );
                 })}
@@ -1259,6 +1245,13 @@ export function MenuSection({
             )}
           </div>
         )}
+
+        <MenuCartSummary
+          locale={locale}
+          cartLines={cartLines}
+          fulfillmentMode={fulfillmentMode}
+          onOpenCart={onOpenCart}
+        />
 
         {/* Menu footnote */}
         <footer className="mt-10 pt-6 border-t border-[var(--border-hairline)] text-xs sm:text-sm text-[var(--ink-secondary)] space-y-1.5">
