@@ -25,7 +25,7 @@ export function SpaceSection({ locale, onChoose }: SpaceSectionProps) {
   return (
     <section id="khong-gian" aria-labelledby="space-heading" data-surface="deep" className="tour">
       <div className="tour-photo">
-        <ResponsiveImage src={zone.image} alt={pickLocale(zone.title, locale)} sizes="(min-width: 960px) 56vw, 100vw"
+        <ResponsiveImage src={zone.image} alt={pickLocale(zone.title, locale)} sizes="(min-width: 1024px) max(55vw, 1060px), 100vw"
           loading="lazy" pictureClassName="block h-full" className="h-full w-full object-cover" />
         <span>0{selected + 1} / 0{zones.length}</span>
       </div>

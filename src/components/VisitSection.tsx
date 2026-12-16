@@ -180,7 +180,7 @@ export function VisitSection({ locale, status, venue, zoneRequest }: VisitSectio
       <div className="visit-layout">
         <div id="dat-ban" className="reservation">
           <ResponsiveImage src={area.image} alt={pickLocale(area.title, locale)}
-            sizes="(min-width: 1024px) 42vw, 100vw" loading="lazy" pictureClassName="reserve-photo" className="h-full w-full object-cover" />
+            sizes="(min-width: 1024px) max(42vw, 1250px), 100vw" loading="lazy" pictureClassName="reserve-photo" className="h-full w-full object-cover" />
           <BookingForm locale={locale} venue={venue} zoneRequest={zoneRequest} zoneOrBrand={zone} setZoneOrBrand={setZone} />
         </div>
         <div id="chi-duong">
@@ -416,7 +416,7 @@ export function VisitSection({ locale, status, venue, zoneRequest }: VisitSectio
                         src="/images/entrance-courtyard.jpg"
                         width={1600}
                         height={2133}
-                        sizes="(min-width: 1024px) 540px, calc(100vw - 2rem)"
+                        sizes="(min-width: 1024px) 56vw, 90vw"
                         alt={
                           locale === 'vi'
                             ? 'Mặt tiền cổng 213A Nam Kỳ Khởi Nghĩa dẫn vào khuôn viên Cafe Phượng Các và Papaxốt Garden'

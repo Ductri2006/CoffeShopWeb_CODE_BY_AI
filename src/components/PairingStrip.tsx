@@ -323,7 +323,7 @@ export function PairingStrip({
                   src={selectedPairing.image}
                   width={imageMeta?.width ?? 1400}
                   height={imageMeta?.height ?? 1050}
-                  sizes="(min-width: 1280px) 540px, (min-width: 1024px) 48vw, calc(100vw - 3rem)"
+                  sizes="(min-width: 1024px) max(45vw, 800px), 92vw"
                   alt={selectedPairing.officialComboRef ? '' : imageName}
                   loading="lazy"
                   decoding="async"

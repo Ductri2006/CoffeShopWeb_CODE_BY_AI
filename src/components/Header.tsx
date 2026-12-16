@@ -128,7 +128,7 @@ export function Header({
             src="/images/logo-phuong-cac-light.png"
             width={480}
             height={169}
-            sizes="(min-width: 768px) 104px, 80px"
+            sizes="(min-width: 1024px) 174px, 108px"
             alt="Phượng Các Cafe & Food"
             loading="eager"
             decoding="async"

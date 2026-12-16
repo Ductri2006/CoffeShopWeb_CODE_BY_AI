@@ -1107,7 +1107,7 @@ export function MenuSection({
               >
                 <ResponsiveImage
                   src={bannerPoster.image}
-                  sizes="(min-width: 1280px) 1088px, calc(100vw - 2rem)"
+                  sizes="min(92vw, 1580px)"
                   alt={pickLocale(bannerPoster.title, locale)}
                   loading="lazy"
                   decoding="async"
@@ -1131,7 +1131,7 @@ export function MenuSection({
                     <div className="photo-frame w-full aspect-[1400/1880] border-0 rounded-none">
                       <ResponsiveImage
                         src={poster.image}
-                        sizes="(min-width: 1024px) 260px, 46vw"
+                        sizes="(min-width: 1024px) min(22vw, 390px), 46vw"
                         alt={title}
                         loading="lazy"
                         decoding="async"
@@ -1202,7 +1202,7 @@ export function MenuSection({
                     >
                       <ResponsiveImage
                         src={visibleCategory.image}
-                        sizes="(min-width: 1024px) 360px, min(92vw, 360px)"
+                        sizes="(min-width: 1024px) 360px, 92vw"
                         alt={pickLocale(visibleCategory.name, locale)}
                         loading="lazy"
                         decoding="async"

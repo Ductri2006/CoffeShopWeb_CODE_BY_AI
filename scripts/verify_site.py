@@ -683,6 +683,19 @@ def check_responsive_perf_and_headers(root: Path) -> list[str]:
             errors.append(
                 "dist/index.html: <head> missing AVIF preload link for papaxot-courtyard"
             )
+        else:
+            preload = re.search(
+                r'<link\b[^>]*imagesrcset="([^"]*papaxot-courtyard[^"]*)"[^>]*imagesizes="([^"]+)"',
+                head_match.group(1), re.IGNORECASE,
+            )
+            picture = re.search(
+                r'<source\b[^>]*srcSet="([^"]*papaxot-courtyard[^"]*)"[^>]*sizes="([^"]+)"',
+                html_text, re.IGNORECASE,
+            )
+            if not preload or not picture or preload.groups() != picture.groups():
+                errors.append("Hero AVIF preload must match the rendered picture srcset and sizes")
+            elif "1600w" not in picture.group(1):
+                errors.append("Hero is missing the native 1600px candidate")
 
         desc_match = re.search(
             r'<meta\b[^>]*name=["\']description["\'][^>]*content=["\']([^"\']*)["\']',

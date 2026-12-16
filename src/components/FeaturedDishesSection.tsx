@@ -84,7 +84,7 @@ export function FeaturedDishesSection({
                     src={dish.image}
                     width={manifestEntry?.width ?? 720}
                     height={manifestEntry?.height ?? 720}
-                    sizes="(min-width: 1280px) 340px, (min-width: 1024px) 30vw, 45vw"
+                    sizes="(max-width: 359px) 70vw, (max-width: 1023px) 52vw, min(29vw, 480px)"
                     alt={dishName}
                     loading="lazy"
                     decoding="async"

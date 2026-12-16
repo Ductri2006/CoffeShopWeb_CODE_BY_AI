@@ -13,6 +13,7 @@ DESIGN.md
 RESEARCH.md
 README.md
 scripts/optimize_images.py
+scripts/sharpen-images.mjs
 scripts/verify_site.py
 public/images/logo-phuong-cac-source.png
 public/images/logo-phuong-cac-master.jpg

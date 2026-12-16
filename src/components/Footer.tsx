@@ -67,7 +67,7 @@ export function Footer({ locale, venue }: FooterProps) {
               src="/images/logo-phuong-cac-light.png"
               width={480}
               height={169}
-              sizes="104px"
+              sizes="140px"
               alt={venue.complex.name[locale]}
               loading="lazy"
               decoding="async"

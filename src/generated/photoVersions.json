@@ -1,0 +1,186 @@
+{
+  "/images/dishes/px-bo-lac-xot-tieu.jpg": {
+    "revision": "cf5e3a8609",
+    "full": false
+  },
+  "/images/dishes/px-com-bo-ham-bashi.jpg": {
+    "revision": "76141ffaea",
+    "full": false
+  },
+  "/images/dishes/px-com-ga-trung-muoi.jpg": {
+    "revision": "b00d3d1dfe",
+    "full": false
+  },
+  "/images/dishes/px-com-xeo-bo-dac-biet.jpg": {
+    "revision": "723b8f5474",
+    "full": false
+  },
+  "/images/dishes/px-com-xeo-bo-nuong.jpg": {
+    "revision": "74c473fe59",
+    "full": false
+  },
+  "/images/dishes/px-com-xeo-ca-hoi.jpg": {
+    "revision": "6338dfd418",
+    "full": false
+  },
+  "/images/dishes/px-com-xeo-ga-phi-le.jpg": {
+    "revision": "421354e198",
+    "full": false
+  },
+  "/images/dishes/px-com-xeo-heo-nuong.jpg": {
+    "revision": "6358c4edaa",
+    "full": false
+  },
+  "/images/dishes/px-ga-zon-phu-xot.jpg": {
+    "revision": "27a6badb3b",
+    "full": false
+  },
+  "/images/dishes/px-mi-det-ga-nuong.jpg": {
+    "revision": "2f60e30be9",
+    "full": false
+  },
+  "/images/dishes/px-mi-y-bo-bam.jpg": {
+    "revision": "0849b7a842",
+    "full": false
+  },
+  "/images/dishes/px-mien-xeo-bo.jpg": {
+    "revision": "2932f95f28",
+    "full": false
+  },
+  "/images/dishes/px-mien-xeo-ga-hai-san.jpg": {
+    "revision": "0126eec8f5",
+    "full": false
+  },
+  "/images/dishes/px-mien-xeo-rau-cu.jpg": {
+    "revision": "c6028cd7c8",
+    "full": false
+  },
+  "/images/dishes/px-ramen-bo-nuong.jpg": {
+    "revision": "bdf0851c5e",
+    "full": false
+  },
+  "/images/dishes/px-salad-ca-ngu.jpg": {
+    "revision": "ceda7f58ff",
+    "full": false
+  },
+  "/images/drinks-spread-1.jpg": {
+    "revision": "071bab32c6",
+    "full": true
+  },
+  "/images/drinks/pc-berry-cream-tea.jpg": {
+    "revision": "a3f34967bb",
+    "full": true
+  },
+  "/images/drinks/pc-garden-bac-xiu.jpg": {
+    "revision": "384dac31c0",
+    "full": true
+  },
+  "/images/drinks/pc-iced-coffee-duo.jpg": {
+    "revision": "ca0ea4573d",
+    "full": true
+  },
+  "/images/drinks/pc-latte-croissant.jpg": {
+    "revision": "eb86c80fba",
+    "full": true
+  },
+  "/images/drinks/pc-latte-fruit-juice.jpg": {
+    "revision": "70915d841b",
+    "full": true
+  },
+  "/images/drinks/pc-matcha-choco-blended.jpg": {
+    "revision": "00b2ab233f",
+    "full": true
+  },
+  "/images/drinks/pc-salted-cream-coffee.jpg": {
+    "revision": "fe3194591c",
+    "full": true
+  },
+  "/images/drinks/pc-strawberry-smoothie.jpg": {
+    "revision": "02a4ba8190",
+    "full": true
+  },
+  "/images/entrance-courtyard.jpg": {
+    "revision": "cb89519a09",
+    "full": true
+  },
+  "/images/food54/pc-breakfast-eggs.jpg": {
+    "revision": "7a7b542130",
+    "full": true
+  },
+  "/images/food54/pc-bun-rieu-coffee.jpg": {
+    "revision": "bb74e0a4dc",
+    "full": true
+  },
+  "/images/food54/pc-bun-rieu.jpg": {
+    "revision": "5a02968780",
+    "full": true
+  },
+  "/images/food54/pc-croissant.jpg": {
+    "revision": "2b7de1aba3",
+    "full": true
+  },
+  "/images/food54/pc-skillet-rice.jpg": {
+    "revision": "32ca1f1eb5",
+    "full": true
+  },
+  "/images/garden-seating.jpg": {
+    "revision": "5e53902420",
+    "full": true
+  },
+  "/images/indoor-ac-room.jpg": {
+    "revision": "e43e3481d1",
+    "full": true
+  },
+  "/images/koi-pond-deck.jpg": {
+    "revision": "a8e5d4f6ff",
+    "full": true
+  },
+  "/images/papaxot-courtyard.jpg": {
+    "revision": "cf2366bcf8",
+    "full": true
+  },
+  "/images/papaxot-exterior.jpg": {
+    "revision": "9078baaf3d",
+    "full": true
+  },
+  "/images/posters/papaxot-banner-hero.jpg": {
+    "revision": "f120012209",
+    "full": false
+  },
+  "/images/posters/papaxot-poster-beverages.jpg": {
+    "revision": "9ce7d4231d",
+    "full": false
+  },
+  "/images/posters/papaxot-poster-bo-nuong-chao.jpg": {
+    "revision": "0630e1ab1e",
+    "full": false
+  },
+  "/images/posters/papaxot-poster-com-mi-ham.jpg": {
+    "revision": "d9c86ac3d3",
+    "full": false
+  },
+  "/images/posters/papaxot-poster-combo-bo.jpg": {
+    "revision": "a0fcd81171",
+    "full": false
+  },
+  "/images/posters/papaxot-poster-combo-xeo.jpg": {
+    "revision": "2a7c18d4cb",
+    "full": false
+  },
+  "/images/posters/papaxot-poster-ga-zon.jpg": {
+    "revision": "fe33c65f87",
+    "full": false
+  },
+  "/images/posters/papaxot-poster-lau-tho.jpg": {
+    "revision": "b5c0e7cfed",
+    "full": false
+  },
+  "/images/posters/papaxot-poster-mi-xot-xeo.jpg": {
+    "revision": "9b01e66aba",
+    "full": false
+  },
+  "/images/posters/papaxot-studio-ga-zon.jpg": {
+    "revision": "bb123d6d0f",
+    "full": false
+  }
+}

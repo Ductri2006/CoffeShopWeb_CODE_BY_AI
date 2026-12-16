@@ -75,12 +75,13 @@
 /* Menu */
 #thuc-don { padding-top:0; border-top:0; }
 .menu-intro {
+  --menu-picture:url('/images/opt/drinks/pc-latte-croissant/w800.webp?v=eb86c80fba');
   display:flex;
   align-items:center;
   margin-inline:calc(-1 * var(--gutter));
   padding:clamp(30px,4.4vw,80px) var(--gutter);
   background:linear-gradient(90deg,#101d18 30%,#101d18eb 46%,#101d180d 81%),
-    right 44% / 59% auto no-repeat url('/images/opt/drinks/pc-latte-croissant/w800.webp'), var(--surface-deep);
+    right 44% / 59% auto no-repeat var(--menu-picture), var(--surface-deep);
   color:var(--cream);
 }
 .menu-intro h2 { color:inherit; margin-bottom:10px; }
@@ -201,7 +202,13 @@
 .order-summary { padding-block:20px; border-top:1px solid var(--border-control); }
 .order-panel [type=submit] { min-height:56px; }
 .empty-order { margin:8vh auto; max-width:390px; }
-.empty-order:before { content:''; display:block; margin:auto; width:100%; height:clamp(120px,25vh,260px); background:center 55%/cover url('/images/opt/garden-seating/w800.webp'); }
+.empty-order:before { content:''; display:block; margin:auto; width:100%; height:clamp(120px,25vh,260px); background:center 55%/cover url('/images/opt/garden-seating/w800.webp?v=5e53902420'); }
+@media(min-width:1356px), (min-resolution:1.5dppx) and (min-width:680px) {
+  .menu-intro { --menu-picture:url('/images/drinks/pc-latte-croissant.jpg'); }
+}
+@media(min-resolution:2.1dppx) {
+  .empty-order:before { background-image:url('/images/garden-seating.jpg'); }
+}
 .empty-order > div:first-child { display:none; }
 .empty-order h3 { font-weight:400; font-size:1.8rem; }
 .menu-cart-summary {

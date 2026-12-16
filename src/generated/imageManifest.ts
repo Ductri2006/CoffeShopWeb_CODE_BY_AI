@@ -557,8 +557,7 @@ export const IMAGE_MANIFEST: Record<string, ImageManifestEntry> = {
     "width": 1600,
     "height": 592,
     "widths": [
-      640,
-      1200
+      640
     ],
     "fallbackExt": "jpg",
     "hasAvif": true
@@ -569,8 +568,7 @@ export const IMAGE_MANIFEST: Record<string, ImageManifestEntry> = {
     "height": 1880,
     "widths": [
       400,
-      800,
-      1200
+      800
     ],
     "fallbackExt": "jpg",
     "hasAvif": true
@@ -581,8 +579,7 @@ export const IMAGE_MANIFEST: Record<string, ImageManifestEntry> = {
     "height": 1880,
     "widths": [
       400,
-      800,
-      1200
+      800
     ],
     "fallbackExt": "jpg",
     "hasAvif": true
@@ -593,8 +590,7 @@ export const IMAGE_MANIFEST: Record<string, ImageManifestEntry> = {
     "height": 1880,
     "widths": [
       400,
-      800,
-      1200
+      800
     ],
     "fallbackExt": "jpg",
     "hasAvif": true
@@ -605,8 +601,7 @@ export const IMAGE_MANIFEST: Record<string, ImageManifestEntry> = {
     "height": 1880,
     "widths": [
       400,
-      800,
-      1200
+      800
     ],
     "fallbackExt": "jpg",
     "hasAvif": true
@@ -617,8 +612,7 @@ export const IMAGE_MANIFEST: Record<string, ImageManifestEntry> = {
     "height": 1881,
     "widths": [
       400,
-      800,
-      1200
+      800
     ],
     "fallbackExt": "jpg",
     "hasAvif": true
@@ -629,8 +623,7 @@ export const IMAGE_MANIFEST: Record<string, ImageManifestEntry> = {
     "height": 1880,
     "widths": [
       400,
-      800,
-      1200
+      800
     ],
     "fallbackExt": "jpg",
     "hasAvif": true
@@ -641,8 +634,7 @@ export const IMAGE_MANIFEST: Record<string, ImageManifestEntry> = {
     "height": 1881,
     "widths": [
       400,
-      800,
-      1200
+      800
     ],
     "fallbackExt": "jpg",
     "hasAvif": true
@@ -653,8 +645,7 @@ export const IMAGE_MANIFEST: Record<string, ImageManifestEntry> = {
     "height": 1881,
     "widths": [
       400,
-      800,
-      1200
+      800
     ],
     "fallbackExt": "jpg",
     "hasAvif": true
@@ -665,8 +656,7 @@ export const IMAGE_MANIFEST: Record<string, ImageManifestEntry> = {
     "height": 2229,
     "widths": [
       400,
-      800,
-      1200
+      800
     ],
     "fallbackExt": "jpg",
     "hasAvif": true

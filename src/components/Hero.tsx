@@ -116,7 +116,7 @@ export function Hero({ locale, status }: HeroProps) {
           src={src}
           width={image.width}
           height={image.height}
-          sizes="100vw"
+          sizes="max(100vw, min(104svh, 1387px), 544px)"
           alt={scene.label}
           loading="eager"
           fetchPriority="high"

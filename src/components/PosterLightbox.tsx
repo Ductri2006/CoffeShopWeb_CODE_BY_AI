@@ -514,9 +514,9 @@ export function PosterLightbox({
             sizes={
               isPoster
                 ? isZoomed
-                  ? '1400px'
+                  ? '1600px'
                   : 'min(92vw, 900px)'
-                : 'min(92vw, 640px)'
+                : 'min(100vw, 800px)'
             }
             alt={asset.title}
             loading="eager"

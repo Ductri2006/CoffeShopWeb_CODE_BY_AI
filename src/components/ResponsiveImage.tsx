@@ -1,4 +1,7 @@
 import { IMAGE_MANIFEST } from '../generated/imageManifest.ts';
+import photoVersions from '../generated/photoVersions.json';
+
+const photos: Record<string, { revision: string; full: boolean }> = photoVersions;
 
 export interface ResponsiveImageProps {
   src: string;
@@ -13,17 +16,6 @@ export interface ResponsiveImageProps {
   className?: string;
   pictureClassName?: string;
   draggable?: boolean;
-}
-
-function buildSrcSet(
-  slug: string,
-  widths: readonly number[],
-  ext: string,
-  prefix: 'w' | 'thumb-',
-): string {
-  return widths
-    .map((w) => `/images/opt/${slug}/${prefix}${w}.${ext} ${w}w`)
-    .join(', ');
 }
 
 export function ResponsiveImage({
@@ -58,63 +50,41 @@ export function ResponsiveImage({
     );
   }
 
-  if (variant === 'thumb' && entry.thumbWidths && entry.thumbWidths.length > 0) {
-    const tWidths = entry.thumbWidths;
-    const defaultThumbW = tWidths[0];
-    const resolvedW = width ?? 52;
-    const resolvedH = height ?? 52;
-
-    return (
-      <picture className={pictureClassName}>
-        {entry.hasAvif ? (
-          <source
-            type="image/avif"
-            srcSet={buildSrcSet(entry.slug, tWidths, 'avif', 'thumb-')}
-            sizes={sizes}
-          />
-        ) : null}
-        <source
-          type="image/webp"
-          srcSet={buildSrcSet(entry.slug, tWidths, 'webp', 'thumb-')}
-          sizes={sizes}
-        />
-        <img
-          src={`/images/opt/${entry.slug}/thumb-${defaultThumbW}.jpg`}
-          alt={alt}
-          width={resolvedW}
-          height={resolvedH}
-          loading={loading}
-          fetchPriority={fetchPriority}
-          decoding={decoding}
-          className={className}
-          draggable={draggable}
-        />
-      </picture>
-    );
+  const thumb = variant === 'thumb' && !!entry.thumbWidths?.length;
+  const widths = thumb ? entry.thumbWidths! : entry.widths;
+  const photo = photos[src];
+  const version = photo ? '?v=' + photo.revision : '';
+  const candidate = (w: number, ext: string) =>
+    `/images/opt/${entry.slug}/${thumb ? 'thumb-' : 'w'}${w}.${ext}${version}`;
+  function buildSrcSet(ext: 'avif' | 'webp') {
+    const sources = widths.map(w => `${candidate(w, ext)} ${w}w`);
+    if (!thumb && entry.width > widths[widths.length - 1]) {
+      // Preserve the original print artwork at maximum zoom.
+      const full = ext === 'avif' && photo?.full ? candidate(entry.width, ext) : src;
+      sources.push(`${full} ${entry.width}w`);
+    }
+    return sources.join(', ');
   }
-
-  const resolvedW = width ?? entry.width;
-  const resolvedH = height ?? entry.height;
 
   return (
     <picture className={pictureClassName}>
       {entry.hasAvif ? (
         <source
           type="image/avif"
-          srcSet={buildSrcSet(entry.slug, entry.widths, 'avif', 'w')}
+          srcSet={buildSrcSet('avif')}
           sizes={sizes}
         />
       ) : null}
       <source
         type="image/webp"
-        srcSet={buildSrcSet(entry.slug, entry.widths, 'webp', 'w')}
+        srcSet={buildSrcSet('webp')}
         sizes={sizes}
       />
       <img
-        src={src}
+        src={thumb ? candidate(widths[0], 'jpg') : src}
         alt={alt}
-        width={resolvedW}
-        height={resolvedH}
+        width={width ?? (thumb ? 52 : entry.width)}
+        height={height ?? (thumb ? 52 : entry.height)}
         loading={loading}
         fetchPriority={fetchPriority}
         decoding={decoding}

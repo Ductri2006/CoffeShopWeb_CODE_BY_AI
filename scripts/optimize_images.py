@@ -5,7 +5,7 @@ Scans referenced /images/... assets across data/, index.html, and src/,
 produces responsive AVIF + WebP variants under public/images/opt/<slug>/
 (relying on existing canonical /images/... files for <img> fallback),
 emits thumb-128/256 AVIF+WebP + single thumb-128.jpg for dish thumbnails,
-optimizes public/images/og-share.jpg in place (1200x630),
+preserves the original photos,
 creates a 64x64 transparent favicon, and writes src/generated/imageManifest.ts.
 """
 
@@ -36,7 +36,14 @@ IMAGE_REF_RE = re.compile(
 
 def collect_referenced_images() -> list[str]:
     """Collect unique referenced /images/... paths excluding opt/ and excluded files."""
-    refs: set[str] = set()
+    # Also retain the existing gallery assets referenced by dynamic keys.
+    refs: set[str] = {
+        "/images/logo-phuong-cac-dark.png",
+        "/images/food54/pc-skillet-rice.jpg",
+        "/images/food54/pc-bun-rieu-coffee.jpg",
+        "/images/drinks-spread-1.jpg",
+        "/images/papaxot-exterior.jpg",
+    }
     scan_targets = [
         ROOT / "data" / "menu.json",
         ROOT / "data" / "venue.json",
@@ -63,19 +70,6 @@ def collect_referenced_images() -> list[str]:
             refs.add(ref)
 
     return sorted(refs)
-
-
-def optimize_og_share() -> tuple[int, int]:
-    """Optimize public/images/og-share.jpg in place, keeping 1200x630 JPEG."""
-    og_path = PUBLIC_IMAGES / "og-share.jpg"
-    before = og_path.stat().st_size
-    with Image.open(og_path) as raw:
-        im = ImageOps.exif_transpose(raw).convert("RGB")
-        if im.size != (1200, 630):
-            im = ImageOps.fit(im, (1200, 630), method=Image.Resampling.LANCZOS)
-        im.save(og_path, format="JPEG", quality=76, optimize=True, progressive=True)
-    after = og_path.stat().st_size
-    return before, after
 
 
 def generate_favicon() -> int:
@@ -152,7 +146,7 @@ def classify_asset(rel_from_images: str, natural_w: int) -> dict:
         }
 
     if rel_from_images == "posters/papaxot-banner-hero.jpg":
-        widths = [w for w in (640, 1200) if w <= natural_w]
+        widths = [w for w in (640,) if w <= natural_w]
         return {
             "widths": widths or [natural_w],
             "avif_q": 54,
@@ -163,7 +157,7 @@ def classify_asset(rel_from_images: str, natural_w: int) -> dict:
         }
 
     if rel_from_images.startswith("posters/"):
-        widths = [w for w in (400, 800, 1200) if w <= natural_w]
+        widths = [w for w in (400, 800) if w <= natural_w]
         return {
             "widths": widths or [natural_w],
             "avif_q": 54,
@@ -216,7 +210,6 @@ def main() -> int:
         shutil.rmtree(OPT_ROOT)
     OPT_ROOT.mkdir(parents=True, exist_ok=True)
 
-    og_before, og_after = optimize_og_share()
     favicon_bytes = generate_favicon()
 
     manifest: dict[str, dict] = {}
@@ -332,7 +325,6 @@ def main() -> int:
     MANIFEST_PATH.write_text(ts_content, encoding="utf-8")
 
     print(f"Optimized {len(refs)} referenced assets -> {MANIFEST_PATH.relative_to(ROOT)}")
-    print(f"  og-share.jpg: {og_before/1024:.1f} KB -> {og_after/1024:.1f} KB")
     print(f"  favicon-64.png: {favicon_bytes/1024:.1f} KB")
     print(f"  Source originals total: {total_source_bytes/1024/1024:.2f} MB")
     print(f"  Generated opt/ total (AVIF+WebP+thumbs+favicon): {total_opt_bytes/1024/1024:.2f} MB")

@@ -63,10 +63,11 @@ npm run build
 npm run preview
 ```
 
-Khi cập nhật ảnh mới trong `public/images/`, chạy lại pipeline tạo ảnh tối ưu và kiểm tra toàn bộ cấu trúc build bằng Python:
+Để làm nét lại các ảnh đã có trong manifest, chạy `npm run images` với Node.js 24. Lệnh này luôn đọc JPEG gốc và chỉ ghi các bản hiển thị. Khi cập nhật ảnh mới trong `public/images/`, chạy lại pipeline tạo ảnh tối ưu và kiểm tra toàn bộ cấu trúc build bằng Python:
 
 ```powershell
 py -3 scripts/optimize_images.py
+npm run images
 npm run build
 py -3 scripts/verify_site.py
 ```
